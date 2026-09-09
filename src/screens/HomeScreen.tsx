@@ -15,8 +15,17 @@ export function HomeScreen() {
   const location = useUserLocation();
   const tracking = useTracking();
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [hiddenRouteIds, setHiddenRouteIds] = useState<string[]>([]);
   const [overviewRequest, setOverviewRequest] = useState(0);
-  const selectRoute = (id: string | null) => { setSelectedRouteId(id); setOverviewRequest(value => value + 1); };
+  const selectRoute = (id: string | null) => {
+    setSelectedRouteId(id);
+    setHiddenRouteIds(ids => id ? ids.filter(value => value !== id) : []);
+    setOverviewRequest(value => value + 1);
+  };
+  const toggleRoute = (id: string) => {
+    setHiddenRouteIds(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
+    if (selectedRouteId === id) setSelectedRouteId(null);
+  };
   const [settingsError, setSettingsError] = useState('');
   const openSettings = () => { Linking.openSettings().catch(() => setSettingsError('Open your device settings to allow location for this app.')); };
   return <SafeAreaView edges={['top']} style={styles.screen}>
@@ -30,9 +39,9 @@ export function HomeScreen() {
       <View style={styles.city}><Ionicons name="location-outline" size={15} color={colors.blue} /><Text style={styles.subtitle}>Cebu City, Philippines</Text></View>
     </View>
     <View style={styles.map}><TransitMap coordinate={location.coordinate} routes={DEMO_ROUTES} vehicles={tracking.vehicles}
-      selectedRouteId={selectedRouteId} overviewRequest={overviewRequest} /></View>
+      selectedRouteId={selectedRouteId} hiddenRouteIds={hiddenRouteIds} overviewRequest={overviewRequest} /></View>
     <DemoControls selected={selectedRouteId} select={selectRoute} running={tracking.running} togglePause={tracking.togglePause}
-      updatedAt={tracking.updatedAt} error={tracking.error} />
+      updatedAt={tracking.updatedAt} error={tracking.error} hiddenRouteIds={hiddenRouteIds} toggleRoute={toggleRoute} />
     <ScrollView style={styles.panel} contentContainerStyle={styles.panelContent}>
       <View style={styles.row}><View style={styles.icon}><Ionicons name="navigate-outline" size={22} color={colors.blue} /></View>
         <View style={{ flex: 1 }}><Text style={styles.cardTitle}>{location.status === 'ready' ? 'You’re on the map' : 'Start with your location'}</Text>
@@ -41,7 +50,7 @@ export function HomeScreen() {
       <Button loading={location.status === 'loading'}
         label={location.status === 'loading' ? 'Finding you…' : !location.canAskAgain && Platform.OS !== 'web' ? 'Open device settings' : location.status === 'ready' ? 'Refresh my location' : 'Use my location'}
         onPress={!location.canAskAgain && Platform.OS !== 'web' ? openSettings : location.locate} />
-      <Text style={styles.note}>12 simulated jeepneys · 11 operating · 1 parked (gray). Routes and codes are illustrative, not travel guidance.</Text>
+      <Text style={styles.note}>13 simulated jeepneys · Reference-based demo routes, not official travel guidance. Road geometry © OpenStreetMap contributors.</Text>
     </ScrollView>
   </SafeAreaView>;
 }

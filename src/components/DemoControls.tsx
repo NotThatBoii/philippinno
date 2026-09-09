@@ -4,9 +4,10 @@ import { DEMO_ROUTES } from '../data/routes';
 import { colors } from '../constants/theme';
 import { PLAYBACK_SPEED } from '../services/simulation';
 
-export function DemoControls({ selected, select, running, togglePause, updatedAt, error }: {
+export function DemoControls({ selected, select, running, togglePause, updatedAt, error, hiddenRouteIds, toggleRoute }: {
   selected: string | null; select: (id: string | null) => void; running: boolean;
   togglePause: () => void; updatedAt: number; error: string | null;
+  hiddenRouteIds: readonly string[]; toggleRoute: (id: string) => void;
 }) {
   return <View style={styles.container}>
     <View style={styles.row}>
@@ -17,11 +18,14 @@ export function DemoControls({ selected, select, running, togglePause, updatedAt
       </Pressable>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-      {[{ id: null, code: 'All', name: '3 routes', color: colors.navy }, ...DEMO_ROUTES].map(route => <Pressable key={route.id ?? 'all'}
+      {[{ id: null, code: 'All', name: '3 routes', color: colors.navy }, ...DEMO_ROUTES].map(route => <View key={route.id ?? 'all'} style={{ flexDirection: 'row', gap: 4 }}><Pressable
         accessibilityRole="button" accessibilityState={{ selected: selected === route.id }} onPress={() => select(route.id)}
         style={[styles.chip, selected === route.id && { backgroundColor: colors.paleBlue, borderColor: colors.blue }]}>
-        <View style={[styles.dot, { backgroundColor: route.color }]} /><Text style={styles.chipText}>{route.code} · {route.name}</Text>
-      </Pressable>)}
+        <View style={[styles.dot, { backgroundColor: route.color }]} /><Text style={[styles.chipText, route.id && hiddenRouteIds.includes(route.id) ? { opacity: 0.45 } : undefined]}>{route.code} · {route.name}</Text>
+      </Pressable>{route.id && <Pressable accessibilityRole="switch" accessibilityLabel={`Show ${route.code} route`}
+        accessibilityState={{ checked: !hiddenRouteIds.includes(route.id) }} onPress={() => toggleRoute(route.id!)} style={styles.control}>
+        <Ionicons name={hiddenRouteIds.includes(route.id) ? 'eye-off-outline' : 'eye-outline'} size={18} color={colors.blue} />
+      </Pressable>}</View>)}
     </ScrollView>
     {error && <Text accessibilityRole="alert" style={{ color: colors.red }}>{error}</Text>}
   </View>;

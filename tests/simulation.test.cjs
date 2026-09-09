@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { DEMO_ROUTES } = require('../.test-build/data/routes');
-const { distanceKm, pointAtDistance, routeLengthKm, roundTripPosition } = require('../.test-build/utils/routeGeometry');
+const { distanceKm, pointAtDistance, routeLengthKm, roundTripPosition, directionalTripPosition } = require('../.test-build/utils/routeGeometry');
 const { simulateFleet, PLAYBACK_SPEED, TICK_MS } = require('../.test-build/services/simulation');
 const { createMockTrackingSource } = require('../.test-build/services/mockTrackingSource');
 
@@ -32,20 +32,63 @@ function isOnSegment(point, start, end) {
     Math.abs(start.latitude + dy * fraction - point.latitude) < 1e-8;
 }
 
-test('all 12 vehicles remain on their route across long runs; parked vehicle stays fixed', () => {
+test('all 13 vehicles stay on the correct directional shape over 12 hours', () => {
   const initial = simulateFleet(0, 1000);
-  assert.equal(new Set(initial.vehicles.map(v => v.id)).size, 12);
-  assert.equal(initial.vehicles.filter(v => v.status === 'Operating').length, 11);
-  for (const route of DEMO_ROUTES) assert.equal(initial.vehicles.filter(v => v.routeId === route.id).length, 4);
+  assert.equal(new Set(initial.vehicles.map(v => v.id)).size, 13);
+  assert.equal(initial.vehicles.filter(v => v.status === 'Operating').length, 13);
+  for (const route of DEMO_ROUTES) {
+    assert.equal(initial.vehicles.filter(v => v.routeId === route.id).length, route.code === '13C' ? 5 : 4);
+    assert.ok(initial.vehicles.filter(v => v.routeId === route.id).every(v => v.id.startsWith(route.code + '-')));
+  }
   for (let elapsed = 0; elapsed < 12 * 3600000; elapsed += 37000) {
     const snapshot = simulateFleet(elapsed, 1000 + elapsed);
     for (const vehicle of snapshot.vehicles) {
       const route = DEMO_ROUTES.find(route => route.id === vehicle.routeId);
-      assert.ok(route.coordinates.slice(1).some((end, i) => isOnSegment(vehicle, route.coordinates[i], end)));
+      const path = vehicle.direction === 'outbound' ? route.coordinates : route.returnCoordinates;
+      assert.ok(path.slice(1).some((end, i) => isOnSegment(vehicle, path[i], end)));
       assert.equal(vehicle.lastUpdated, 1000 + elapsed);
     }
-    assert.equal(snapshot.vehicles[11].latitude, initial.vehicles[11].latitude);
-    assert.equal(snapshot.vehicles[11].longitude, initial.vehicles[11].longitude);
+  }
+});
+
+test('unequal directional legs join continuously at both termini', () => {
+  assert.deepEqual(directionalTripPosition(10, 10, 8), { distance: 0, direction: 'inbound' });
+  assert.deepEqual(directionalTripPosition(18, 10, 8), { distance: 0, direction: 'outbound' });
+  for (const route of DEMO_ROUTES) {
+    assert.deepEqual(route.coordinates.at(-1), route.returnCoordinates[0]);
+    assert.deepEqual(route.returnCoordinates.at(-1), route.coordinates[0]);
+    assert.notDeepEqual(route.coordinates, [...route.returnCoordinates].reverse());
+    const out = routeLengthKm(route.coordinates), back = routeLengthKm(route.returnCoordinates);
+    for (const boundary of [out, out + back]) {
+      const before = directionalTripPosition(boundary - 0.00001, out, back);
+      const after = directionalTripPosition(boundary + 0.00001, out, back);
+      const a = pointAtDistance(before.direction === 'outbound' ? route.coordinates : route.returnCoordinates, before.distance);
+      const b = pointAtDistance(after.direction === 'outbound' ? route.coordinates : route.returnCoordinates, after.distance);
+      assert.ok(distanceKm(a, b) < 0.00003, route.code + ' endpoint jump');
+    }
+  }
+});
+
+test('reference corridors reach the required endpoint areas and USC-TC', () => {
+  const near = (points, latitude, longitude, radiusKm) => points.some(p => distanceKm(p, { latitude, longitude }) < radiusKm);
+  const byCode = Object.fromEntries(DEMO_ROUTES.map(r => [r.code, r]));
+  for (const code of ['13C', '13H']) {
+    for (const points of [byCode[code].coordinates, byCode[code].returnCoordinates]) assert.ok(near(points, 10.3545653, 123.9145849, 0.08));
+  }
+  assert.ok(near(byCode['13C'].coordinates, 10.3712797, 123.9245736, 0.08));
+  assert.ok(near(byCode['13C'].coordinates, 10.2979734, 123.9036774, 0.08));
+  assert.ok(near(byCode['13C'].coordinates, 10.3170, 123.9088, 0.15));
+  assert.ok(near(byCode['13C'].returnCoordinates, 10.3190768, 123.9034478, 0.08));
+  assert.ok(near(byCode['13H'].coordinates, 10.3963948, 123.9216928, 0.08));
+  assert.ok(near(byCode['13H'].coordinates, 10.327787, 123.941407, 0.08));
+  assert.ok(near(byCode['24G'].coordinates, 10.3792244, 123.9647202, 0.08));
+  assert.ok(near(byCode['24G'].coordinates, 10.3392502, 123.9114875, 0.08));
+  assert.ok(!near(byCode['24G'].coordinates, 10.3545653, 123.9145849, 0.5));
+  for (const route of DEMO_ROUTES) {
+    for (const path of [route.coordinates, route.returnCoordinates]) {
+      assert.ok(path.length > 450);
+      assert.ok(path.slice(1).every((p, i) => distanceKm(p, path[i]) < 0.45));
+    }
   }
 });
 

@@ -11,8 +11,8 @@ during development and can be reviewed once the name is final.
 An Expo / React Native / TypeScript mobile foundation for a Cebu jeepney tracking
 app. Phase 1 includes a branded splash with automatic transition, typed five-tab
 navigation, a native Google Map centered on Cebu, and on-demand foreground
-location. Phase 2 adds three demo corridors, 12 simulated jeepneys, colored route
-polylines, map route filters, and pause/resume controls. Arrival estimates,
+location. Phase 2 adds three demo corridors, 13 simulated jeepneys, colored route
+polylines, route visibility and highlighting, and pause/resume controls. Arrival estimates,
 passenger detail cards, search, and Firebase connections are still deferred.
 
 ## Run
@@ -49,21 +49,26 @@ preview shows a labeled coordinate schematic with the same moving fleet.
 
 ## Demo GPS
 
-- Three hand-drawn Cebu corridors: Talamban–Colon, Lahug–Carbon, Guadalupe–Ayala.
-- D01/D02/D03 are invented demo codes. Geometry is illustrative, not verified
-  road-following or official jeepney routing. Do not use it for travel guidance.
-- Four vehicles per corridor: 11 operating and one permanently parked in gray.
+- 13C: Tintay–Colon via Ayala; 13H: Pit-os–Mandaue Centro via A.S. Fortuna;
+  24G: Consolacion–Country Mall via A.S. Fortuna.
+- Detailed outbound and inbound shapes use both supplied reference PDFs and
+  connected OpenStreetMap road vertices. These remain approximate demo geometry,
+  not official current routing. See [geometry sources and limits](src/data/ROUTE_GEOMETRY.md).
+- Five vehicles for 13C and four each for 13H and 24G, all operating. IDs use
+  the route code and a two-digit number, such as `13C-01`.
 - Updates every two seconds. Playback is explicitly accelerated to 4×;
   `speed` remains the underlying km/h value. Change `PLAYBACK_SPEED` in
   `src/services/simulation.ts` to 1 for real-time speed.
-- Markers interpolate by distance along segments and reverse at endpoints.
-  Return trips reuse the same path for testing, not actual one-way road rules.
+- Markers interpolate by distance along their directional path and switch to
+  the return path at the endpoint. Both paths join exactly for continuous loops.
 - Pause/resume freezes elapsed simulation time. Leaving Map or backgrounding
   the native app unsubscribes; the final subscriber's removal clears the timer.
   The demo resumes without replaying background time. Relaunch resets the fleet.
 - Capacity values are seeded mock fields; Phase 3 adds their presentation.
-- Tap a route chip to filter vehicles and fit that corridor. Tap All to show
-  the fleet again. Tap a native marker for its demo ID, route, and status.
+- Tap a route chip to highlight and fit that corridor; other routes become faint.
+  Each eye switch independently hides/shows its route and vehicles. All restores
+  every route. USC Talamban's road entrance remains a landmark. Tap a native
+  marker for its demo ID, route, and status.
 
 ## Google Maps in your own native build
 
@@ -129,10 +134,11 @@ permission using the browser's site settings.
 5. Deny permission: verify Cebu remains usable; try permanent denial/settings.
 6. Disable location services and try again: verify the error and retry.
 7. Check a small phone and large accessibility text; the information panel scrolls.
-8. Watch two or more GPS ticks, filter each route, then choose All: 12 vehicles.
+8. Watch two or more GPS ticks, select and toggle each route, then choose All:
+   13 vehicles. Check USC-TC, the Ayala/Colon loop, Centro, and Country Mall.
 9. Pause for several seconds: markers and timestamp stop; resume to continue.
 10. Leave Map and return, then background and foreground: no duplicate timer or jump.
-11. Gray JEEP-012 stays parked. Check that markers turn around at route endpoints.
+11. Check that markers join the separate return path at each route endpoint.
 
 Native permissions, map tiles, and real-device rendering require a physical
 device/emulator and are not established by TypeScript or bundle checks alone.

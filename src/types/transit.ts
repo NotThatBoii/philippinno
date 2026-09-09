@@ -10,6 +10,9 @@ export interface DemoRoute {
   destination: string;
   color: string;
   coordinates: Coordinate[];
+  /** Separately traced destination-to-origin path, including one-way loops. */
+  returnCoordinates: Coordinate[];
+  vehicleCount: number;
   isDemo: true;
 }
 export interface Jeepney extends Coordinate {
@@ -37,5 +40,6 @@ export interface TransitMapProps {
   routes: readonly DemoRoute[];
   vehicles: readonly Jeepney[];
   selectedRouteId: string | null;
+  hiddenRouteIds: readonly string[];
   overviewRequest: number;
 }

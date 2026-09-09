@@ -38,3 +38,13 @@ export function roundTripPosition(travelledKm: number, lengthKm: number) {
     ? { distance: cycle, direction: 'outbound' as const }
     : { distance: 2 * lengthKm - cycle, direction: 'inbound' as const };
 }
+
+/** Each direction has its own distance and geometry; endpoints are shared. */
+export function directionalTripPosition(travelledKm: number, outboundKm: number, inboundKm: number) {
+  const total = outboundKm + inboundKm;
+  if (total <= 0) return { distance: 0, direction: 'outbound' as const };
+  const cycle = ((travelledKm % total) + total) % total;
+  return cycle < outboundKm
+    ? { distance: cycle, direction: 'outbound' as const }
+    : { distance: cycle - outboundKm, direction: 'inbound' as const };
+}

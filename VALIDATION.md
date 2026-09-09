@@ -1,5 +1,22 @@
 # Validation
 
+## Phase 2 route replacement · September 10, 2026
+
+- TypeScript passed. All seven automated geometry, simulation and lifecycle tests
+  passed, including 13 vehicles over 12 simulated hours, directional endpoint
+  joins, landmark coverage, vertex density and fleet allocation.
+- Android, iOS and web production bundles passed. No new dependencies.
+- Browser smoke check passed: all 13 route-numbered markers render; each route
+  switch removes its fleet; selecting 13H emphasizes it and dims 24G; All restores
+  the fleet; pause/resume controls work. USC-TC remains even with all routes hidden.
+- Both supplied PDF maps were rendered and inspected. Detailed OSM road overlays
+  were reviewed for Ayala/Colon, Pit-os/Tintay, Mandaue Centro, Country Mall and
+  the full Consolacion corridor. All 3,319 directional segments follow adjacent
+  drivable OSM road vertices. See `src/data/ROUTE_GEOMETRY.md` for source decisions
+  and remaining accuracy limits.
+- Native Google Maps is retained; physical Android rendering still needs a device
+  check. The geometry and fleet replace the original demo data described below.
+
 ## Phase 2 · September 10, 2026
 
 - TypeScript: passed.

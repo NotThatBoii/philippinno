@@ -3,14 +3,15 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../constants/theme';
 import type { TransitMapProps } from '../types/transit';
 import type { Coordinate } from '../types/location';
+import { USC_TALAMBAN } from '../data/landmarks';
 
 /** A coordinate-based schematic for testing GPS without a native Maps SDK. */
-export function TransitMap({ routes, vehicles, selectedRouteId }: TransitMapProps) {
+export function TransitMap({ routes, vehicles, selectedRouteId, hiddenRouteIds }: TransitMapProps) {
   const [size, setSize] = useState({ width: 390, height: 300 });
   const [selectedVehicle, setSelectedVehicle] = useState<string | null>(null);
-  const visibleRoutes = routes.filter(route => !selectedRouteId || route.id === selectedRouteId);
-  const visibleVehicles = vehicles.filter(vehicle => !selectedRouteId || vehicle.routeId === selectedRouteId);
-  const points = visibleRoutes.flatMap(route => route.coordinates);
+  const visibleRoutes = routes.filter(route => !hiddenRouteIds.includes(route.id));
+  const visibleVehicles = vehicles.filter(vehicle => !hiddenRouteIds.includes(vehicle.routeId));
+  const points = [...visibleRoutes.filter(route => !selectedRouteId || route.id === selectedRouteId).flatMap(route => [...route.coordinates, ...route.returnCoordinates]), USC_TALAMBAN];
   const minLat = Math.min(...points.map(point => point.latitude));
   const maxLat = Math.max(...points.map(point => point.latitude));
   const minLon = Math.min(...points.map(point => point.longitude));
@@ -22,23 +23,26 @@ export function TransitMap({ routes, vehicles, selectedRouteId }: TransitMapProp
   const selected = visibleVehicles.find(vehicle => vehicle.id === selectedVehicle);
   return <View style={styles.map} onLayout={event => setSize(event.nativeEvent.layout)}>
     <Text style={styles.caption}>CEBU · DEMO SCHEMATIC · NOT A STREET MAP</Text>
-    {visibleRoutes.map(route => <View key={route.id} style={StyleSheet.absoluteFill} pointerEvents="none">
-      {route.coordinates.slice(1).map((point, index) => {
-        const start = project(route.coordinates[index]); const end = project(point);
+    {visibleRoutes.flatMap(route => [route.coordinates, route.returnCoordinates].map((path, direction) => <View key={`${route.id}-${direction}`} style={StyleSheet.absoluteFill} pointerEvents="none">
+      {path.slice(1).map((point, index) => {
+        const start = project(path[index]); const end = project(point);
         const length = Math.hypot(end.x - start.x, end.y - start.y);
-        return <View key={index} style={{ position: 'absolute', height: 4, width: length, backgroundColor: route.color, opacity: 0.5,
+        return <View key={index} style={{ position: 'absolute', height: direction ? 2 : 4, width: length, backgroundColor: route.color,
+          opacity: !selectedRouteId || selectedRouteId === route.id ? (direction ? 0.6 : 0.9) : 0.15,
           left: (start.x + end.x) / 2 - length / 2, top: (start.y + end.y) / 2 - 2,
           transform: [{ rotate: `${Math.atan2(end.y - start.y, end.x - start.x)}rad` }] }} />;
       })}
-    </View>)}
+    </View>))}
     {visibleVehicles.map(vehicle => {
       const point = project(vehicle); const route = routes.find(item => item.id === vehicle.routeId)!;
       return <Pressable key={vehicle.id} accessibilityRole="button" accessibilityLabel={`${vehicle.id}, ${route.code}, ${vehicle.status}, demo`}
-        onPress={() => setSelectedVehicle(vehicle.id)} style={[styles.marker, { left: point.x - 15, top: point.y - 15,
+        onPress={() => setSelectedVehicle(vehicle.id)} style={[styles.marker, { left: point.x - 15, top: point.y - 15, opacity: !selectedRouteId || selectedRouteId === route.id ? 1 : 0.3,
           backgroundColor: vehicle.status === 'Operating' ? route.color : colors.muted }]}>
         <Text style={styles.markerText}>{vehicle.id.slice(-2)}</Text>
       </Pressable>;
     })}
+    <Text accessibilityLabel="USC Talamban Campus landmark" style={{ position: 'absolute', left: project(USC_TALAMBAN).x - 25,
+      top: project(USC_TALAMBAN).y - 12, color: '#086143', backgroundColor: 'white', fontSize: 10, padding: 3, borderRadius: 4 }}>● USC-TC</Text>
     <Text pointerEvents="none" style={styles.footer}>{selected ? `${selected.id} · ${selected.status} · DEMO` : 'Native Google Map available on Android / iOS'}</Text>
   </View>;
 }
