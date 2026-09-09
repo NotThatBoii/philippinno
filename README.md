@@ -3,7 +3,7 @@
 PhilippInno is our group name, not the final app name. The launcher currently
 uses **Jeepney Preview** as a neutral placeholder. Candidates are **JeepneyGro**,
 **JeepneyGo**, and **LarGo**; none has been selected. Naming metadata lives in
-`src/constants/brand.ts`. The repository slug and native identifiers remain stable
+`src/constants/brand.json`. The repository slug and native identifiers remain stable
 during development and can be reviewed once the name is final.
 
 **IT Solutions for the Filipino People**

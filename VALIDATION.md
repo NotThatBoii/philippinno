@@ -1,0 +1,33 @@
+# Phase 1 validation
+
+Checked on Windows with Node 22.17.1.
+
+- `npm run typecheck`: passed.
+- `npx expo install --check`: passed, SDK-compatible dependencies.
+- `npx expo-doctor`: all 21 checks passed after adding the required `expo-font` peer dependency and plugin.
+- `npx expo export --platform all`: Android, iOS, and web bundles produced successfully.
+- Expo development server: started; HTTP 200 from the web entry point.
+- Browser smoke check: Home renders, all five tabs open, and Explore the map returns to Home.
+- Visual check: desktop preview and 390 × 844 viewport reviewed; navigation spacing adjusted.
+
+## Remaining device validation
+
+No physical device or mobile emulator was connected. Native Google Map tiles,
+native launch screen, location allow/deny/settings flow, and native accessibility
+layout still require the manual checks in README.md. The web preview deliberately
+uses a native-map fallback. A successful bundle is not a native runtime test.
+
+## Dependency audit
+
+The installed upstream dependency tree reports 17 moderate advisories (including
+transitive dependents) and no high/critical advisories. Root issues are
+`decode-uri-component` through React Navigation's `query-string`, and `uuid`
+through Expo's Xcode tooling. npm does not offer a compatible automatic fix for
+the full tree; suggested force fixes downgrade Expo or splash-screen across SDK
+versions. No force downgrade or unverified dependency override was applied.
+Review upstream fixes before production release. Deep-link URL parsing is not
+configured in Phase 1.
+
+The development server used fallback React Native DevTools because this workspace
+cannot write to the system dotslash cache. This did not prevent bundling or the
+browser smoke check.
