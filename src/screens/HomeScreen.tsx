@@ -7,22 +7,32 @@ import { TransitMap } from '../components/TransitMap';
 import { useUserLocation } from '../hooks/useUserLocation';
 import { colors } from '../constants/theme';
 import { useState } from 'react';
+import { useTracking } from '../hooks/useTracking';
+import { DEMO_ROUTES } from '../data/routes';
+import { DemoControls } from '../components/DemoControls';
 
 export function HomeScreen() {
   const location = useUserLocation();
+  const tracking = useTracking();
+  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [overviewRequest, setOverviewRequest] = useState(0);
+  const selectRoute = (id: string | null) => { setSelectedRouteId(id); setOverviewRequest(value => value + 1); };
   const [settingsError, setSettingsError] = useState('');
   const openSettings = () => { Linking.openSettings().catch(() => setSettingsError('Open your device settings to allow location for this app.')); };
   return <SafeAreaView edges={['top']} style={styles.screen}>
     <View style={styles.header}>
       <Brand />
-      <View style={styles.badge}><View style={styles.dot} /><Text style={styles.badgeText}>PREVIEW</Text></View>
+      <View style={styles.badge}><View style={styles.dot} /><Text style={styles.badgeText}>DEMO GPS</Text></View>
     </View>
     <View style={styles.heading}>
       <Text style={styles.eyebrow}>LET’S GET YOU THERE</Text>
       <Text style={styles.title}>A better way to jeep.</Text>
       <View style={styles.city}><Ionicons name="location-outline" size={15} color={colors.blue} /><Text style={styles.subtitle}>Cebu City, Philippines</Text></View>
     </View>
-    <View style={styles.map}><TransitMap coordinate={location.coordinate} /></View>
+    <View style={styles.map}><TransitMap coordinate={location.coordinate} routes={DEMO_ROUTES} vehicles={tracking.vehicles}
+      selectedRouteId={selectedRouteId} overviewRequest={overviewRequest} /></View>
+    <DemoControls selected={selectedRouteId} select={selectRoute} running={tracking.running} togglePause={tracking.togglePause}
+      updatedAt={tracking.updatedAt} error={tracking.error} />
     <ScrollView style={styles.panel} contentContainerStyle={styles.panelContent}>
       <View style={styles.row}><View style={styles.icon}><Ionicons name="navigate-outline" size={22} color={colors.blue} /></View>
         <View style={{ flex: 1 }}><Text style={styles.cardTitle}>{location.status === 'ready' ? 'You’re on the map' : 'Start with your location'}</Text>
@@ -31,7 +41,7 @@ export function HomeScreen() {
       <Button loading={location.status === 'loading'}
         label={location.status === 'loading' ? 'Finding you…' : !location.canAskAgain && Platform.OS !== 'web' ? 'Open device settings' : location.status === 'ready' ? 'Refresh my location' : 'Use my location'}
         onPress={!location.canAskAgain && Platform.OS !== 'web' ? openSettings : location.locate} />
-      <Text style={styles.note}>Live jeepneys arrive in the next phase. No vehicles are being tracked yet.</Text>
+      <Text style={styles.note}>12 simulated jeepneys · 11 operating · 1 parked (gray). Routes and codes are illustrative, not travel guidance.</Text>
     </ScrollView>
   </SafeAreaView>;
 }
@@ -47,7 +57,7 @@ const styles = StyleSheet.create({
   city: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 9 },
   subtitle: { color: colors.muted, fontSize: 13 },
   map: { flex: 1, minHeight: 160, overflow: 'hidden' },
-  panel: { flexGrow: 0, maxHeight: '42%', backgroundColor: colors.white },
+  panel: { flexGrow: 0, flexShrink: 1, minHeight: 90, maxHeight: '30%', backgroundColor: colors.white },
   panelContent: { padding: 20, gap: 16 },
   row: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   icon: { padding: 12, backgroundColor: colors.paleBlue, borderRadius: 16 },

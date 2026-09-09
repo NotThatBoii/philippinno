@@ -1,4 +1,21 @@
-# Phase 1 validation
+# Validation
+
+## Phase 2 · September 10, 2026
+
+- TypeScript: passed.
+- `npm test`: all five tests passed. Covers interpolation with uneven/duplicate
+  segments, endpoint reflection, 12 hours of route-bound movement for all 12
+  vehicles, the stationary vehicle, speed/distance, and timer unsubscribe/resume.
+- Android, iOS, and web production bundles: passed.
+- Browser: observed movement between GPS ticks, pause held marker position,
+  resume restored playback, and D03 filtering showed four vehicles.
+- Desktop and 390 × 844 browser layouts reviewed. No new dependencies.
+- Native marker/polyline rendering and actual device background transitions
+  remain manual device checks; no emulator or device was attached.
+- All vehicle positions, capacity fields, route codes, and geometries are demo
+  data. Geometry is hand-drawn and must not be treated as official travel routing.
+
+## Phase 1
 
 Checked on Windows with Node 22.17.1.
 

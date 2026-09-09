@@ -1,4 +1,4 @@
-# Jeepney app by PhilippInno · Phase 1
+# Jeepney app by PhilippInno · Phase 2
 
 PhilippInno is our group name, not the final app name. The launcher currently
 uses **Jeepney Preview** as a neutral placeholder. Candidates are **JeepneyGro**,
@@ -11,8 +11,9 @@ during development and can be reviewed once the name is final.
 An Expo / React Native / TypeScript mobile foundation for a Cebu jeepney tracking
 app. Phase 1 includes a branded splash with automatic transition, typed five-tab
 navigation, a native Google Map centered on Cebu, and on-demand foreground
-location. The other tabs are clearly marked previews. There are no tracked
-vehicles, simulated routes, arrival estimates, or Firebase connections yet.
+location. Phase 2 adds three demo corridors, 12 simulated jeepneys, colored route
+polylines, map route filters, and pause/resume controls. Arrival estimates,
+passenger detail cards, search, and Firebase connections are still deferred.
 
 ## Run
 
@@ -35,15 +36,34 @@ Other commands:
 ```sh
 npm run android       # Launch an installed Android emulator
 npm run ios           # iOS simulator: macOS + Xcode required
-npm run web           # Browser UI preview; native map is not available on web
+npm run web           # Animated demo schematic; Google Map is native-only
 npm run typecheck
+npm test              # Geometry, simulation, and subscription lifecycle tests
 npx expo install --check
 npx expo-doctor
 npx expo export --platform all
 ```
 
 Expo Go needs no personal Maps API keys. Map tiles require internet. The browser
-preview shows an explicit native-map placeholder, not a fake live map.
+preview shows a labeled coordinate schematic with the same moving fleet.
+
+## Demo GPS
+
+- Three hand-drawn Cebu corridors: Talamban–Colon, Lahug–Carbon, Guadalupe–Ayala.
+- D01/D02/D03 are invented demo codes. Geometry is illustrative, not verified
+  road-following or official jeepney routing. Do not use it for travel guidance.
+- Four vehicles per corridor: 11 operating and one permanently parked in gray.
+- Updates every two seconds. Playback is explicitly accelerated to 4×;
+  `speed` remains the underlying km/h value. Change `PLAYBACK_SPEED` in
+  `src/services/simulation.ts` to 1 for real-time speed.
+- Markers interpolate by distance along segments and reverse at endpoints.
+  Return trips reuse the same path for testing, not actual one-way road rules.
+- Pause/resume freezes elapsed simulation time. Leaving Map or backgrounding
+  the native app unsubscribes; the final subscriber's removal clears the timer.
+  The demo resumes without replaying background time. Relaunch resets the fleet.
+- Capacity values are seeded mock fields; Phase 3 adds their presentation.
+- Tap a route chip to filter vehicles and fit that corridor. Tap All to show
+  the fleet again. Tap a native marker for its demo ID, route, and status.
 
 ## Google Maps in your own native build
 
@@ -74,17 +94,20 @@ index.ts                        Expo entry point
 src/
   components/                   Brand, button, native map and web fallback
   constants/                    Design tokens and initial Cebu map region
-  hooks/                        Location state and request lifecycle
+  data/                         Demo Cebu route geometry
+  hooks/                        Location and foreground tracking lifecycle
   navigation/                   Typed bottom tabs
   screens/                      Splash, Home, later-phase preview screens
-  services/                     Foreground location and architecture notes
-  types/                        Shared coordinate and location types
+  services/                     Pure simulator, tracking source, location
+  types/                        Coordinates, routes, vehicles, source interface
+  utils/                        Distance and route interpolation
+tests/                          Deterministic simulation and lifecycle tests
 ```
 
-Data and utility modules will be added when their features begin. Map rendering
-is separate from location acquisition. Future tracking sources should expose a
-subscribe/unsubscribe interface so a local simulator can be replaced with a
-Firestore listener without rewriting screens. Node/Express ingestion belongs in
+Map rendering is separate from location acquisition and simulation. The
+`TrackingSource` interface exposes snapshots and subscribe/unsubscribe so the
+mock source can be replaced with a Firestore listener without rewriting screens.
+`useTracking` accepts an injected source. Node/Express ingestion belongs in
 Phase 5, alongside validation, authentication, and Firestore rules.
 
 ## Location behavior
@@ -106,14 +129,16 @@ permission using the browser's site settings.
 5. Deny permission: verify Cebu remains usable; try permanent denial/settings.
 6. Disable location services and try again: verify the error and retry.
 7. Check a small phone and large accessibility text; the information panel scrolls.
+8. Watch two or more GPS ticks, filter each route, then choose All: 12 vehicles.
+9. Pause for several seconds: markers and timestamp stop; resume to continue.
+10. Leave Map and return, then background and foreground: no duplicate timer or jump.
+11. Gray JEEP-012 stays parked. Check that markers turn around at route endpoints.
 
 Native permissions, map tiles, and real-device rendering require a physical
 device/emulator and are not established by TypeScript or bundle checks alone.
 
-## Next: Phase 2
+## Next: Phase 3
 
-Add clearly labeled demo Cebu routes and transit types, approximately 10–15 mock
-jeepneys, route polylines, and a lifecycle-managed simulator that moves positions
-every few seconds along the route geometry. Keep the tracking service replaceable
-by Firestore/IoT data later. Phase 3 adds capacity cards and ETA; Phase 4 adds
-search, favorites, and settings; Phase 5 adds Firebase and the backend.
+Add a jeepney information bottom sheet, capacity indicators, a separate ETA
+calculation module, selected pickup stops, and a nearby list sorted by ETA.
+Phase 4 adds search, favorites, and settings; Phase 5 adds Firebase and the backend.
