@@ -1,4 +1,4 @@
-# Jeepney app by PhilippInno · Phase 2
+# Jeepney app by PhilippInno · Phase 3
 
 PhilippInno is our group name, not the final app name. The launcher currently
 uses **Jeepney Preview** as a neutral placeholder. Candidates are **JeepneyGro**,
@@ -12,8 +12,10 @@ An Expo / React Native / TypeScript mobile foundation for a Cebu jeepney trackin
 app. Phase 1 includes a branded splash with automatic transition, typed five-tab
 navigation, a native Google Map centered on Cebu, and on-demand foreground
 location. Phase 2 adds three demo corridors, 13 simulated jeepneys, colored route
-polylines, route visibility and highlighting, and pause/resume controls. Arrival estimates,
-passenger detail cards, search, and Firebase connections are still deferred.
+polylines, route visibility and highlighting, and pause/resume controls. Phase 3
+adds pickup selection, direction-aware arrival estimates, capacity indicators,
+jeepney details and Nearby arrivals. Full destination search, favorites and
+Firebase connections are still deferred.
 
 ## Run
 
@@ -69,6 +71,38 @@ The simulation and route geometry are unchanged.
 For your own APK/development build, configure `GOOGLE_MAPS_ANDROID_API_KEY`
 as described below; Expo Go does not need this extra setup.
 
+## Phase 3 passenger features
+
+- Choose a pickup and travel direction using the compact Pickup row on Map or
+  Nearby. Eight demo choices cover USC-TC, Country Mall, Ayala, Colon, Mandaue,
+  Consolacion and Pit-os. These are approximate roadside references.
+- Tap a jeepney for route, destination, pickup ETA, capacity, operating status,
+  speed, route distance to pickup and GPS timestamp. Four capacity levels use
+  text plus colored bars. Capacity is seeded demo data, not a measured seat count.
+- Nearby lists approaching vehicles sorted by ETA, within 5 km of your last
+  requested location. Without permission/location, it explicitly measures from
+  your selected pickup (USC-TC by default). Show all approaching vehicles removes
+  the radius filter. The list's proximity distance is straight-line distance;
+  pickup ETA uses distance along the route.
+- Tap a Nearby card to open the same jeepney on Map. Pickup, location and pause
+  state are shared across the two screens. No location is uploaded or persisted.
+- ETA lives in `src/services/arrival.ts`. GPS and pickup coordinates are projected
+  onto the vehicle's current directional polyline. Remaining route distance /
+  current speed gives physical minutes; the 4× demo playback is not part of ETA.
+- Vehicles on the wrong route/direction, already past the pickup, out of service,
+  stopped, off-route or with GPS older than 60 seconds receive an explicit
+  unavailable reason and are excluded from Nearby arrivals. Full vehicles remain
+  visible with a clear Full label. No next-lap arrival is predicted.
+- Estimates omit traffic, boarding delays, walking and terminal dwell. Pickup
+  projection accepts up to 150 m from the reference road and 30 m arrival tolerance.
+  Loop intersections can be ambiguous without GPS history. This is a demo ETA
+  model, not an official prediction or boarding guarantee.
+
+Quick check: open Nearby with the default USC southbound pickup; initially 13C-01
+and 13H-01 appear. Tap a card, change to USC northbound and check the opposite-
+direction message. Return to Nearby to see the northbound fleet. Test pause in
+one tab and resume in the other, then try another stop and the empty state.
+
 ## Demo GPS
 
 - 13C: Tintay–Colon via Ayala; 13H: Pit-os–Mandaue Centro via A.S. Fortuna;
@@ -83,10 +117,10 @@ as described below; Expo Go does not need this extra setup.
   `src/services/simulation.ts` to 1 for real-time speed.
 - Markers interpolate by distance along their directional path and switch to
   the return path at the endpoint. Both paths join exactly for continuous loops.
-- Pause/resume freezes elapsed simulation time. Leaving Map or backgrounding
+- Pause/resume freezes elapsed simulation time. Leaving both Map and Nearby or backgrounding
   the native app unsubscribes; the final subscriber's removal clears the timer.
   The demo resumes without replaying background time. Relaunch resets the fleet.
-- Capacity values are seeded mock fields; Phase 3 adds their presentation.
+- Capacity values are seeded mock fields with visual indicators.
 - Tap a route chip to highlight and fit that corridor; other routes become faint.
   Each eye switch independently hides/shows its route and vehicles. All restores
   every route. USC Talamban's road entrance remains a landmark. Tap a native
@@ -165,8 +199,7 @@ permission using the browser's site settings.
 Native permissions, map tiles, and real-device rendering require a physical
 device/emulator and are not established by TypeScript or bundle checks alone.
 
-## Next: Phase 3
+## Next: Phase 4
 
-Extend the basic jeepney information sheet with capacity indicators, a separate ETA
-calculation module, selected pickup stops, and a nearby list sorted by ETA.
-Phase 4 adds search, favorites, and settings; Phase 5 adds Firebase and the backend.
+Add full route browsing, destination search, saved routes, and settings/about.
+Phase 5 adds Firebase and the backend.

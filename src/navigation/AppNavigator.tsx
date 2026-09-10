@@ -7,6 +7,8 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { FeatureScreen } from '../screens/FeatureScreen';
 import { colors } from '../constants/theme';
 import type { TabParamList } from './types';
+import { JourneyProvider } from '../hooks/JourneyContext';
+import { NearbyScreen } from '../screens/NearbyScreen';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const icons: Record<keyof TabParamList, ComponentProps<typeof Ionicons>['name']> = {
@@ -14,7 +16,7 @@ const icons: Record<keyof TabParamList, ComponentProps<typeof Ionicons>['name']>
 };
 export function AppNavigator() {
   const insets = useSafeAreaInsets();
-  return <NavigationContainer theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: colors.blue, background: colors.background } }}>
+  return <JourneyProvider><NavigationContainer theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: colors.blue, background: colors.background } }}>
     <Tab.Navigator screenOptions={({ route }) => ({
       headerShown: false, tabBarActiveTintColor: colors.blue, tabBarInactiveTintColor: colors.muted,
       tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.white, paddingTop: 8, height: 66 + insets.bottom, paddingBottom: Math.max(insets.bottom, 8) },
@@ -23,9 +25,9 @@ export function AppNavigator() {
     })}>
       <Tab.Screen name="Map" component={HomeScreen} />
       <Tab.Screen name="Routes" component={FeatureScreen} />
-      <Tab.Screen name="Nearby" component={FeatureScreen} />
+      <Tab.Screen name="Nearby" component={NearbyScreen} />
       <Tab.Screen name="Saved" component={FeatureScreen} />
       <Tab.Screen name="Settings" component={FeatureScreen} />
     </Tab.Navigator>
-  </NavigationContainer>;
+  </NavigationContainer></JourneyProvider>;
 }

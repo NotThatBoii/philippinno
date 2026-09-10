@@ -6,10 +6,19 @@ import { colors } from '../constants/theme';
 import type { TransitMapProps } from '../types/transit';
 import { USC_TALAMBAN } from '../data/landmarks';
 
-export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hiddenRouteIds, overviewRequest, recenterRequest, onSelectVehicle }: TransitMapProps) {
+export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hiddenRouteIds, overviewRequest, recenterRequest, onSelectVehicle, pickupStop, selectedVehicleId }: TransitMapProps) {
   const map = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
   const [slow, setSlow] = useState(false);
+  const latestVehicles = useRef(vehicles);
+  latestVehicles.current = vehicles;
+  const previousStop = useRef(pickupStop.id);
+  useEffect(() => {
+    if (ready && previousStop.current !== pickupStop.id) {
+      map.current?.animateToRegion({...pickupStop,latitudeDelta:0.015,longitudeDelta:0.015},700);
+      previousStop.current = pickupStop.id;
+    }
+  }, [ready,pickupStop]);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), 12000);
     return () => clearTimeout(timer);
@@ -28,6 +37,12 @@ export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hidd
       edgePadding: { top: 30, right: 60, bottom: 35, left: 30 }, animated: true,
     });
   }, [ready, routes, selectedRouteId, hiddenRouteIds, overviewRequest]);
+  useEffect(() => {
+    const vehicle = latestVehicles.current.find(item => item.id === selectedVehicleId);
+    if (ready && vehicle) map.current?.fitToCoordinates([vehicle,pickupStop], {
+      edgePadding:{top:40,right:65,bottom:40,left:40},animated:true,
+    });
+  }, [ready,selectedVehicleId,pickupStop]);
   return <View style={styles.fill}>
     <MapView ref={map} style={styles.fill} provider={PROVIDER_GOOGLE} initialRegion={CEBU_REGION}
       onMapReady={() => setReady(true)} showsMyLocationButton={false} showsCompass
@@ -49,6 +64,7 @@ export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hidd
       })}
       <Marker coordinate={USC_TALAMBAN} title={USC_TALAMBAN.name} description={USC_TALAMBAN.description}
         pinColor="#17805C" zIndex={10} />
+      <Marker key={pickupStop.id} coordinate={pickupStop} title={'Pickup · ' + pickupStop.name} description={pickupStop.directionLabel} pinColor="#946000" zIndex={11}/>
       {coordinate && <Marker coordinate={coordinate} title="Your location" description="Last requested position" pinColor={colors.blue} />}
     </MapView>
     {!ready && <View pointerEvents="none" style={styles.loading}>

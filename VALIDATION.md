@@ -1,5 +1,21 @@
 # Validation
 
+## Phase 3 · September 10, 2026
+
+- TypeScript passed; all 13 tests passed (six new arrival tests plus seven existing
+  simulation/geometry/lifecycle tests). Tests cover road-distance ETA around
+  bends, progress, opposite direction, passed pickups, stale/invalid GPS,
+  stopped/out-of-service vehicles, proximity filtering, ETA sorting, and every
+  demo pickup's directional route alignment.
+- Android/Hermes and web production exports passed. No dependencies were added.
+- Browser checks: Nearby lists ETA-sorted arrivals; a card opens Map details;
+  pickup direction changes propagate between tabs and show Opposite direction
+  for incompatible vehicles; visual Low/Moderate/Full capacity labels render;
+  pause on Map shows Resume on Nearby. Pickup modal and detail sheet reviewed
+  at 390 × 844. Native map and the simulation source remain in place.
+- Android street tiles, native pickup markers/camera and phone permission flows
+  still require physical device testing; no Android device/emulator was available.
+
 ## Map-dominant Android layout · September 10, 2026
 
 - TypeScript passed after fixing the installed Maps API's

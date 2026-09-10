@@ -1,20 +1,25 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { ActivityIndicator, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { TransitMap } from '../components/TransitMap';
 import { DemoControls } from '../components/DemoControls';
-import { useUserLocation } from '../hooks/useUserLocation';
+import { useJourney } from '../hooks/JourneyContext';
+import { PickupSelector } from '../components/PickupSelector';
+import { JeepneyDetails } from '../components/JeepneyDetails';
+import { estimateArrival, etaLabel } from '../services/arrival';
 import { useTracking } from '../hooks/useTracking';
 import { DEMO_ROUTES } from '../data/routes';
 import { colors } from '../constants/theme';
 import { PLAYBACK_SPEED } from '../services/simulation';
 
 export function HomeScreen() {
-  const location = useUserLocation();
+  const {location, stop, selectedVehicleId, setSelectedVehicleId} = useJourney();
   const tracking = useTracking();
+  const latestVehicles = useRef(tracking.vehicles);
+  latestVehicles.current = tracking.vehicles;
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
-  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [hiddenRouteIds, setHiddenRouteIds] = useState<string[]>([]);
   const [overviewRequest, setOverviewRequest] = useState(0);
   const [recenterRequest, setRecenterRequest] = useState(0);
@@ -23,6 +28,17 @@ export function HomeScreen() {
   const [settingsError, setSettingsError] = useState('');
   const vehicle = tracking.vehicles.find(item => item.id === selectedVehicleId);
   const route = DEMO_ROUTES.find(item => item.id === (vehicle?.routeId ?? selectedRouteId));
+  const arrival = vehicle && route ? estimateArrival(vehicle,route,stop,Date.now()) : undefined;
+  useFocusEffect(useCallback(() => {
+    if (selectedVehicleId) {
+      const selected = latestVehicles.current.find(item => item.id === selectedVehicleId);
+      if (selected) {
+        setSelectedRouteId(selected.routeId);
+        setHiddenRouteIds(ids => ids.includes(selected.routeId) ? ids.filter(id => id !== selected.routeId) : ids);
+        setExpanded(true);
+      }
+    }
+  }, [selectedVehicleId]));
   const matches = DEMO_ROUTES.filter(item => (item.code + ' ' + item.name).toLowerCase().includes(query.trim().toLowerCase()));
   const selectRoute = (id: string | null) => {
     setSelectedRouteId(id);
@@ -62,7 +78,7 @@ export function HomeScreen() {
     <View style={styles.map}>
       <TransitMap coordinate={location.coordinate} routes={DEMO_ROUTES} vehicles={tracking.vehicles}
         selectedRouteId={selectedRouteId} hiddenRouteIds={hiddenRouteIds} overviewRequest={overviewRequest}
-        recenterRequest={recenterRequest} onSelectVehicle={selectVehicle} />
+        recenterRequest={recenterRequest} onSelectVehicle={selectVehicle} pickupStop={stop} selectedVehicleId={selectedVehicleId} />
       {!!query.trim() && <View style={styles.results}>
         {matches.length ? matches.map(item => <Pressable key={item.id} accessibilityRole="button" onPress={() => selectRoute(item.id)} style={styles.result}>
           <Text style={[styles.title, {color: item.color}]}>{item.code}</Text><Text style={styles.detail}>{item.name}</Text>
@@ -83,21 +99,22 @@ export function HomeScreen() {
     </View>
     <DemoControls selected={selectedRouteId} select={selectRoute} running={tracking.running} togglePause={tracking.togglePause}
       hiddenRouteIds={hiddenRouteIds} toggleRoute={toggleRoute} />
+    <PickupSelector />
     <View style={[styles.sheet, expanded && styles.expanded]}>
       <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Collapse map details' : 'Expand map details'}
         accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={styles.sheetHeader}>
         <View style={{flex: 1}}>
           <Text numberOfLines={1} style={styles.title}>{vehicle ? vehicle.id + ' · ' + vehicle.capacity : route ? route.code + ' · ' + route.origin + ' ⇄ ' + route.destination : 'Cebu routes · Demo GPS'}</Text>
-          <Text numberOfLines={1} style={styles.detail}>{vehicle ? vehicle.status : 'Tap a jeepney or route for details'}</Text>
+          <Text numberOfLines={1} style={styles.detail}>{arrival ? etaLabel(arrival) + ' · To ' + stop.name : 'Tap a jeepney or route for details'}</Text>
         </View>
         <Ionicons name={expanded ? 'chevron-down' : 'chevron-up'} size={20} color={colors.navy} />
       </Pressable>
       {expanded && <ScrollView contentContainerStyle={styles.sheetContent}>
         {route && <Text style={styles.detail}>{route.name}</Text>}
-        {vehicle && <Text style={styles.detail}>{vehicle.speed} km/h · Toward {vehicle.direction === 'outbound' ? route?.destination : route?.origin}{'\n'}Last update: {new Date(vehicle.lastUpdated).toLocaleTimeString()}</Text>}
+        {vehicle && route && arrival && <JeepneyDetails vehicle={vehicle} route={route} arrival={arrival} stop={stop}/>}
         <Text style={styles.detail}>{tracking.running ? 'Simulation running' : 'Simulation paused'} · {PLAYBACK_SPEED}× playback · {tracking.vehicles.length} demo jeepneys</Text>
         {tracking.error && <Text accessibilityRole="alert" style={styles.detail}>{tracking.error}</Text>}
-        <Text style={styles.detail}>Approximate reference routes. Road geometry © OpenStreetMap contributors. USC-TC marks the Cuenco entrance.</Text>
+        <Text style={styles.detail}>Approximate ETA excludes traffic, waiting and walking. Playback is accelerated; ETA uses normal speed. Road geometry © OpenStreetMap contributors.</Text>
       </ScrollView>}
     </View>
   </SafeAreaView>;

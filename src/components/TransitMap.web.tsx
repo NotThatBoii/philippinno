@@ -20,12 +20,12 @@ export function TransitMap(props: TransitMapProps) {
   </View>;
 }
 
-function SchematicMap({ routes, vehicles, selectedRouteId, hiddenRouteIds, onSelectVehicle }: TransitMapProps) {
+function SchematicMap({ routes, vehicles, selectedRouteId, hiddenRouteIds, onSelectVehicle, pickupStop }: TransitMapProps) {
   const [size, setSize] = useState({ width: 390, height: 300 });
   const [selectedVehicle, setSelectedVehicle] = useState<string | null>(null);
   const visibleRoutes = routes.filter(route => !hiddenRouteIds.includes(route.id));
   const visibleVehicles = vehicles.filter(vehicle => !hiddenRouteIds.includes(vehicle.routeId));
-  const points = [...visibleRoutes.filter(route => !selectedRouteId || route.id === selectedRouteId).flatMap(route => [...route.coordinates, ...route.returnCoordinates]), USC_TALAMBAN];
+  const points = [...visibleRoutes.filter(route => !selectedRouteId || route.id === selectedRouteId).flatMap(route => [...route.coordinates, ...route.returnCoordinates]), USC_TALAMBAN, pickupStop];
   const minLat = Math.min(...points.map(point => point.latitude));
   const maxLat = Math.max(...points.map(point => point.latitude));
   const minLon = Math.min(...points.map(point => point.longitude));
@@ -57,6 +57,7 @@ function SchematicMap({ routes, vehicles, selectedRouteId, hiddenRouteIds, onSel
     })}
     <Text accessibilityLabel="USC Talamban Campus landmark" style={{ position: 'absolute', left: project(USC_TALAMBAN).x - 25,
       top: project(USC_TALAMBAN).y - 12, color: '#086143', backgroundColor: 'white', fontSize: 10, padding: 3, borderRadius: 4 }}>● USC-TC</Text>
+    <Text accessibilityLabel={'Pickup: ' + pickupStop.name} style={{position:'absolute',left:project(pickupStop).x-20,top:project(pickupStop).y+12,fontSize:10,color:'#946000',backgroundColor:'white'}}>⚑ Pickup</Text>
     <Text pointerEvents="none" style={styles.footer}>{selected ? `${selected.id} · ${selected.status} · DEMO` : 'Native Google Map available on Android / iOS'}</Text>
   </View>;
 }

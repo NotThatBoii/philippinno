@@ -10,7 +10,6 @@ import type { TabParamList } from '../navigation/types';
 
 const features: Record<string, { icon: ComponentProps<typeof Ionicons>['name']; title: string; body: string; phase: string }> = {
   Routes: { icon: 'git-branch-outline', title: 'Find your everyday route.', body: 'Three demo Cebu corridors are ready on the map. Use the route chips there to explore each one.', phase: 'Full route browsing coming in Phase 4' },
-  Nearby: { icon: 'bus-outline', title: 'Less waiting. More moving.', body: 'See jeepneys near you, with arrival estimates and room on board.', phase: 'Coming in Phase 3' },
   Saved: { icon: 'bookmark-outline', title: 'Your regulars, one tap away.', body: 'Keep the routes you take most often in one convenient place.', phase: 'Coming in Phase 4' },
   Settings: { icon: 'options-outline', title: 'Built for everyday journeys.', body: 'PhilippInno provides real-time jeepney information to help Filipino commuters make better travel decisions.', phase: 'Preferences coming in Phase 4' },
 };
