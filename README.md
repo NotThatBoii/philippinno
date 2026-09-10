@@ -44,8 +44,30 @@ npx expo-doctor
 npx expo export --platform all
 ```
 
-Expo Go needs no personal Maps API keys. Map tiles require internet. The browser
-preview shows a labeled coordinate schematic with the same moving fleet.
+Expo Go needs no personal Maps API keys. Map tiles require internet. Android uses
+the native Google street map; the browser offers an optional debugging schematic.
+
+## Android street-map check
+
+Run `npx expo start --clear --go`, then scan the QR code with Expo Go for SDK 57
+on Android. Keep the phone and laptop on the same Wi-Fi. Do not press W to test
+the native map: that opens the web fallback. If LAN connectivity fails, use
+`npx expo start --tunnel --go`.
+
+The map opens around USC Talamban with Google streets and labels beneath the
+colored route overlays. Pan, pinch and rotate; tap All to fit the full fleet,
+or a route chip to emphasize its corridor. The eye switches hide individual routes.
+The crosshair recenters USC-TC; the blue arrow requests your location. Denying
+location leaves the map available. Tap a jeepney for capacity, status, speed,
+direction and timestamp in the collapsible sheet. Search matches the three
+demo route codes and names; it is not a citywide address search.
+
+The compact search, chips and collapsed sheet leave about 70% of a typical
+phone viewport for the map. Expanding details temporarily uses more space.
+The simulation and route geometry are unchanged.
+
+For your own APK/development build, configure `GOOGLE_MAPS_ANDROID_API_KEY`
+as described below; Expo Go does not need this extra setup.
 
 ## Demo GPS
 
@@ -145,6 +167,6 @@ device/emulator and are not established by TypeScript or bundle checks alone.
 
 ## Next: Phase 3
 
-Add a jeepney information bottom sheet, capacity indicators, a separate ETA
+Extend the basic jeepney information sheet with capacity indicators, a separate ETA
 calculation module, selected pickup stops, and a nearby list sorted by ETA.
 Phase 4 adds search, favorites, and settings; Phase 5 adds Firebase and the backend.

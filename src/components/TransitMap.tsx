@@ -6,7 +6,7 @@ import { colors } from '../constants/theme';
 import type { TransitMapProps } from '../types/transit';
 import { USC_TALAMBAN } from '../data/landmarks';
 
-export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hiddenRouteIds, overviewRequest }: TransitMapProps) {
+export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hiddenRouteIds, overviewRequest, recenterRequest, onSelectVehicle }: TransitMapProps) {
   const map = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -15,16 +15,23 @@ export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hidd
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
+    if (ready && recenterRequest > 0) map.current?.animateToRegion(CEBU_REGION, 700);
+  }, [recenterRequest, ready]);
+  useEffect(() => {
     if (coordinate && ready) map.current?.animateToRegion({ ...coordinate, latitudeDelta: 0.012, longitudeDelta: 0.012 }, 700);
   }, [coordinate, ready]);
   useEffect(() => {
-    if (ready) map.current?.fitToCoordinates([...routes.filter(route => !hiddenRouteIds.includes(route.id) && (!selectedRouteId || route.id === selectedRouteId)).flatMap(route => [...route.coordinates, ...route.returnCoordinates]), USC_TALAMBAN], {
-      edgePadding: { top: 40, right: 40, bottom: 40, left: 40 }, animated: true,
+    if (!ready || overviewRequest === 0) return;
+    const points = routes.filter(route => !hiddenRouteIds.includes(route.id) && (!selectedRouteId || route.id === selectedRouteId)).flatMap(route => [...route.coordinates, ...route.returnCoordinates]);
+    if (!points.length) { map.current?.animateToRegion(CEBU_REGION, 700); return; }
+    map.current?.fitToCoordinates([...points, USC_TALAMBAN], {
+      edgePadding: { top: 30, right: 60, bottom: 35, left: 30 }, animated: true,
     });
   }, [ready, routes, selectedRouteId, hiddenRouteIds, overviewRequest]);
   return <View style={styles.fill}>
     <MapView ref={map} style={styles.fill} provider={PROVIDER_GOOGLE} initialRegion={CEBU_REGION}
-      onMapReady={() => setReady(true)} showsMyLocationButton={false} showsCompass={false}
+      onMapReady={() => setReady(true)} showsMyLocationButton={false} showsCompass
+      mapType="standard" showsBuildings showsPointsOfInterests scrollEnabled zoomEnabled rotateEnabled pitchEnabled
       toolbarEnabled={false} accessibilityLabel="Cebu City map" mapPadding={{ top: 10, right: 10, bottom: 15, left: 10 }}>
       {routes.filter(route => !hiddenRouteIds.includes(route.id)).flatMap(route => {
         const highlighted = !selectedRouteId || route.id === selectedRouteId;
@@ -35,7 +42,7 @@ export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hidd
       })}
       {vehicles.filter(vehicle => !hiddenRouteIds.includes(vehicle.routeId)).map(vehicle => {
         const route = routes.find(item => item.id === vehicle.routeId)!;
-        return <Marker key={vehicle.id} coordinate={vehicle} opacity={!selectedRouteId || selectedRouteId === route.id ? 1 : 0.35}
+        return <Marker key={vehicle.id} coordinate={vehicle} onPress={() => onSelectVehicle(vehicle.id)} opacity={!selectedRouteId || selectedRouteId === route.id ? 1 : 0.35}
           title={`${vehicle.id} · ${route.code} · DEMO`}
           description={`${route.name} · ${vehicle.status} · Toward ${vehicle.direction === 'outbound' ? route.destination : route.origin}`}
           pinColor={vehicle.status === 'Operating' ? route.color : colors.muted} />;

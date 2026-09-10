@@ -42,4 +42,6 @@ export interface TransitMapProps {
   selectedRouteId: string | null;
   hiddenRouteIds: readonly string[];
   overviewRequest: number;
+  recenterRequest: number;
+  onSelectVehicle: (id: string) => void;
 }

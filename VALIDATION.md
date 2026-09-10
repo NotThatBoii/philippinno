@@ -1,5 +1,23 @@
 # Validation
 
+## Map-dominant Android layout · September 10, 2026
+
+- TypeScript passed after fixing the installed Maps API's
+  `showsPointsOfInterests` property name. All seven simulation tests passed.
+- Expo Android/Hermes and web exports passed. Android source-map inspection
+  resolves `src/components/TransitMap.tsx` and native `react-native-maps/MapView`;
+  `TransitMap.web.tsx` and its schematic are absent from Android.
+- A 390 × 844 browser layout check shows a roughly 600 px map area (71% of
+  the viewport) with the details sheet collapsed. This verifies shared layout,
+  not Android street tiles. The browser schematic is now opt-in.
+- No Android SDK/ADB or connected test device was available. Google tiles,
+  native gestures, marker taps and location permission outcomes remain unverified
+  on a physical Android device. Follow the Android street-map check in README.
+- Existing simulation, route coordinates, GPS source and dependencies unchanged.
+- Browser interactions passed: searching Pit-os selects 13H, the schematic
+  requires opting in, and tapping 13H-01 opens a live capacity/status/speed/
+  direction/timestamp sheet. This exercises shared UI callbacks, not native taps.
+
 ## Phase 2 route replacement · September 10, 2026
 
 - TypeScript passed. All seven automated geometry, simulation and lifecycle tests

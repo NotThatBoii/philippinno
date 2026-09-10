@@ -1,76 +1,122 @@
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Brand } from '../components/Brand';
-import { Button } from '../components/Button';
 import { TransitMap } from '../components/TransitMap';
+import { DemoControls } from '../components/DemoControls';
 import { useUserLocation } from '../hooks/useUserLocation';
-import { colors } from '../constants/theme';
-import { useState } from 'react';
 import { useTracking } from '../hooks/useTracking';
 import { DEMO_ROUTES } from '../data/routes';
-import { DemoControls } from '../components/DemoControls';
+import { colors } from '../constants/theme';
+import { PLAYBACK_SPEED } from '../services/simulation';
 
 export function HomeScreen() {
   const location = useUserLocation();
   const tracking = useTracking();
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [hiddenRouteIds, setHiddenRouteIds] = useState<string[]>([]);
   const [overviewRequest, setOverviewRequest] = useState(0);
+  const [recenterRequest, setRecenterRequest] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [query, setQuery] = useState('');
+  const [settingsError, setSettingsError] = useState('');
+  const vehicle = tracking.vehicles.find(item => item.id === selectedVehicleId);
+  const route = DEMO_ROUTES.find(item => item.id === (vehicle?.routeId ?? selectedRouteId));
+  const matches = DEMO_ROUTES.filter(item => (item.code + ' ' + item.name).toLowerCase().includes(query.trim().toLowerCase()));
   const selectRoute = (id: string | null) => {
     setSelectedRouteId(id);
+    setSelectedVehicleId(null);
     setHiddenRouteIds(ids => id ? ids.filter(value => value !== id) : []);
     setOverviewRequest(value => value + 1);
+    setQuery('');
+    Keyboard.dismiss();
   };
   const toggleRoute = (id: string) => {
     setHiddenRouteIds(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
     if (selectedRouteId === id) setSelectedRouteId(null);
+    if (vehicle?.routeId === id) setSelectedVehicleId(null);
   };
-  const [settingsError, setSettingsError] = useState('');
-  const openSettings = () => { Linking.openSettings().catch(() => setSettingsError('Open your device settings to allow location for this app.')); };
+  const selectVehicle = (id: string) => {
+    const item = tracking.vehicles.find(value => value.id === id);
+    if (!item) return;
+    setSelectedVehicleId(id);
+    setSelectedRouteId(item.routeId);
+    setExpanded(true);
+  };
+  const locate = () => {
+    if (!location.canAskAgain && Platform.OS !== 'web') {
+      Linking.openSettings().catch(() => setSettingsError('Open device settings to enable location.'));
+    } else { setSettingsError(''); void location.locate(); }
+  };
   return <SafeAreaView edges={['top']} style={styles.screen}>
-    <View style={styles.header}>
-      <Brand />
-      <View style={styles.badge}><View style={styles.dot} /><Text style={styles.badgeText}>DEMO GPS</Text></View>
+    <View style={styles.searchRow}>
+      <Ionicons name="search-outline" size={20} color={colors.muted} />
+      <TextInput accessibilityLabel="Search demo routes" placeholder="Search routes · 13C, Pit-os, Colon…" placeholderTextColor={colors.muted}
+        value={query} onChangeText={setQuery} style={styles.searchInput} returnKeyType="search"
+        onSubmitEditing={() => { if (matches.length === 1) selectRoute(matches[0].id); }} />
+      {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} style={styles.iconButton}>
+        <Ionicons name="close" size={20} color={colors.navy} />
+      </Pressable>}
     </View>
-    <View style={styles.heading}>
-      <Text style={styles.eyebrow}>LET’S GET YOU THERE</Text>
-      <Text style={styles.title}>A better way to jeep.</Text>
-      <View style={styles.city}><Ionicons name="location-outline" size={15} color={colors.blue} /><Text style={styles.subtitle}>Cebu City, Philippines</Text></View>
-    </View>
-    <View style={styles.map}><TransitMap coordinate={location.coordinate} routes={DEMO_ROUTES} vehicles={tracking.vehicles}
-      selectedRouteId={selectedRouteId} hiddenRouteIds={hiddenRouteIds} overviewRequest={overviewRequest} /></View>
-    <DemoControls selected={selectedRouteId} select={selectRoute} running={tracking.running} togglePause={tracking.togglePause}
-      updatedAt={tracking.updatedAt} error={tracking.error} hiddenRouteIds={hiddenRouteIds} toggleRoute={toggleRoute} />
-    <ScrollView style={styles.panel} contentContainerStyle={styles.panelContent}>
-      <View style={styles.row}><View style={styles.icon}><Ionicons name="navigate-outline" size={22} color={colors.blue} /></View>
-        <View style={{ flex: 1 }}><Text style={styles.cardTitle}>{location.status === 'ready' ? 'You’re on the map' : 'Start with your location'}</Text>
-          <Text accessibilityLiveRegion="polite" style={styles.description}>{settingsError || location.message}</Text></View>
+    <View style={styles.map}>
+      <TransitMap coordinate={location.coordinate} routes={DEMO_ROUTES} vehicles={tracking.vehicles}
+        selectedRouteId={selectedRouteId} hiddenRouteIds={hiddenRouteIds} overviewRequest={overviewRequest}
+        recenterRequest={recenterRequest} onSelectVehicle={selectVehicle} />
+      {!!query.trim() && <View style={styles.results}>
+        {matches.length ? matches.map(item => <Pressable key={item.id} accessibilityRole="button" onPress={() => selectRoute(item.id)} style={styles.result}>
+          <Text style={[styles.title, {color: item.color}]}>{item.code}</Text><Text style={styles.detail}>{item.name}</Text>
+        </Pressable>) : <Text style={styles.detail}>No demo routes match. Try 13C, 13H or 24G.</Text>}
+      </View>}
+      <View style={styles.mapButtons}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Recenter on USC Talamban" onPress={() => setRecenterRequest(value => value + 1)} style={styles.floatingButton}>
+          <Ionicons name="locate-outline" size={23} color={colors.navy} />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={location.canAskAgain ? 'Find my location' : 'Open location settings'}
+          disabled={location.status === 'loading'} onPress={locate} style={styles.floatingButton}>
+          {location.status === 'loading' ? <ActivityIndicator color={colors.blue} /> : <Ionicons name="navigate" size={21} color={colors.blue} />}
+        </Pressable>
       </View>
-      <Button loading={location.status === 'loading'}
-        label={location.status === 'loading' ? 'Finding you…' : !location.canAskAgain && Platform.OS !== 'web' ? 'Open device settings' : location.status === 'ready' ? 'Refresh my location' : 'Use my location'}
-        onPress={!location.canAskAgain && Platform.OS !== 'web' ? openSettings : location.locate} />
-      <Text style={styles.note}>13 simulated jeepneys · Reference-based demo routes, not official travel guidance. Road geometry © OpenStreetMap contributors.</Text>
-    </ScrollView>
+      {(location.status === 'denied' || location.status === 'error' || settingsError) && <View style={styles.notice}>
+        <Text accessibilityLiveRegion="polite" style={styles.detail}>{settingsError || location.message}</Text>
+      </View>}
+    </View>
+    <DemoControls selected={selectedRouteId} select={selectRoute} running={tracking.running} togglePause={tracking.togglePause}
+      hiddenRouteIds={hiddenRouteIds} toggleRoute={toggleRoute} />
+    <View style={[styles.sheet, expanded && styles.expanded]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Collapse map details' : 'Expand map details'}
+        accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={styles.sheetHeader}>
+        <View style={{flex: 1}}>
+          <Text numberOfLines={1} style={styles.title}>{vehicle ? vehicle.id + ' · ' + vehicle.capacity : route ? route.code + ' · ' + route.origin + ' ⇄ ' + route.destination : 'Cebu routes · Demo GPS'}</Text>
+          <Text numberOfLines={1} style={styles.detail}>{vehicle ? vehicle.status : 'Tap a jeepney or route for details'}</Text>
+        </View>
+        <Ionicons name={expanded ? 'chevron-down' : 'chevron-up'} size={20} color={colors.navy} />
+      </Pressable>
+      {expanded && <ScrollView contentContainerStyle={styles.sheetContent}>
+        {route && <Text style={styles.detail}>{route.name}</Text>}
+        {vehicle && <Text style={styles.detail}>{vehicle.speed} km/h · Toward {vehicle.direction === 'outbound' ? route?.destination : route?.origin}{'\n'}Last update: {new Date(vehicle.lastUpdated).toLocaleTimeString()}</Text>}
+        <Text style={styles.detail}>{tracking.running ? 'Simulation running' : 'Simulation paused'} · {PLAYBACK_SPEED}× playback · {tracking.vehicles.length} demo jeepneys</Text>
+        {tracking.error && <Text accessibilityRole="alert" style={styles.detail}>{tracking.error}</Text>}
+        <Text style={styles.detail}>Approximate reference routes. Road geometry © OpenStreetMap contributors. USC-TC marks the Cuenco entrance.</Text>
+      </ScrollView>}
+    </View>
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
-  header: { paddingHorizontal: 22, paddingTop: 14, paddingBottom: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  badge: { backgroundColor: colors.paleBlue, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  badgeText: { color: colors.blue, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.blue },
-  heading: { paddingHorizontal: 24, paddingBottom: 20 },
-  eyebrow: { fontSize: 10, letterSpacing: 1.8, color: colors.muted, fontWeight: '700', marginBottom: 8 },
-  title: { fontSize: 28, color: colors.navy, fontWeight: '800', letterSpacing: -0.8 },
-  city: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 9 },
-  subtitle: { color: colors.muted, fontSize: 13 },
-  map: { flex: 1, minHeight: 160, overflow: 'hidden' },
-  panel: { flexGrow: 0, flexShrink: 1, minHeight: 90, maxHeight: '30%', backgroundColor: colors.white },
-  panelContent: { padding: 20, gap: 16 },
-  row: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  icon: { padding: 12, backgroundColor: colors.paleBlue, borderRadius: 16 },
-  cardTitle: { color: colors.navy, fontSize: 17, fontWeight: '700' },
-  description: { color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: 5 },
-  note: { color: colors.muted, fontSize: 11, lineHeight: 16, textAlign: 'center' },
+  searchRow: { marginHorizontal: 12, marginVertical: 6, paddingLeft: 14, paddingRight: 4, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  searchInput: { flex: 1, minHeight: 44, fontSize: 14, color: colors.navy },
+  iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  map: { flex: 1, minHeight: 180, overflow: 'hidden' },
+  mapButtons: { position: 'absolute', right: 12, top: 60, gap: 10 },
+  floatingButton: { width: 46, height: 46, backgroundColor: colors.white, borderRadius: 23, alignItems: 'center', justifyContent: 'center', elevation: 4, boxShadow: '0px 2px 8px #10254522' },
+  results: { position: 'absolute', top: 4, left: 12, right: 12, backgroundColor: colors.white, borderRadius: 12, padding: 12, elevation: 6, zIndex: 2 },
+  result: { paddingVertical: 10, gap: 4 },
+  notice: { position: 'absolute', bottom: 24, left: 12, right: 12, backgroundColor: colors.white, padding: 10, borderRadius: 10 },
+  sheet: { borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
+  expanded: { maxHeight: '27%' },
+  sheetHeader: { minHeight: 60, paddingHorizontal: 18, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sheetContent: { paddingHorizontal: 18, paddingBottom: 12, gap: 8 },
+  title: { color: colors.navy, fontSize: 14, fontWeight: '700' },
+  detail: { color: colors.muted, fontSize: 12, lineHeight: 17 },
 });

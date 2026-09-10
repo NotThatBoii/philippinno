@@ -1,4 +1,6 @@
+import { USC_TALAMBAN } from '../data/landmarks';
+
 export const CEBU_REGION = {
-  latitude: 10.3157, longitude: 123.8954,
-  latitudeDelta: 0.065, longitudeDelta: 0.045,
+  latitude: USC_TALAMBAN.latitude, longitude: USC_TALAMBAN.longitude,
+  latitudeDelta: 0.035, longitudeDelta: 0.025,
 };

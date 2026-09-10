@@ -6,7 +6,21 @@ import type { Coordinate } from '../types/location';
 import { USC_TALAMBAN } from '../data/landmarks';
 
 /** A coordinate-based schematic for testing GPS without a native Maps SDK. */
-export function TransitMap({ routes, vehicles, selectedRouteId, hiddenRouteIds }: TransitMapProps) {
+export function TransitMap(props: TransitMapProps) {
+  const [showFallback, setShowFallback] = useState(false);
+  if (showFallback) return <View style={{flex: 1}}><SchematicMap {...props} />
+    <Pressable accessibilityRole="button" onPress={() => setShowFallback(false)} style={{padding: 10, alignItems: 'center'}}><Text>Close optional schematic</Text></Pressable>
+  </View>;
+  return <View style={{flex: 1, backgroundColor: '#EDF2F5', alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14}}>
+    <Text style={{fontSize: 19, fontWeight: '700', color: colors.navy}}>Open the street map on Android</Text>
+    <Text style={{color: colors.muted, textAlign: 'center', lineHeight: 22}}>Scan the Expo QR code with Expo Go on your phone to see Cebu streets, moving jeepneys and route overlays.</Text>
+    <Pressable accessibilityRole="button" onPress={() => setShowFallback(true)} style={{padding: 14, borderRadius: 12, backgroundColor: colors.white}}>
+      <Text style={{color: colors.blue}}>Show optional web schematic</Text>
+    </Pressable>
+  </View>;
+}
+
+function SchematicMap({ routes, vehicles, selectedRouteId, hiddenRouteIds, onSelectVehicle }: TransitMapProps) {
   const [size, setSize] = useState({ width: 390, height: 300 });
   const [selectedVehicle, setSelectedVehicle] = useState<string | null>(null);
   const visibleRoutes = routes.filter(route => !hiddenRouteIds.includes(route.id));
@@ -36,7 +50,7 @@ export function TransitMap({ routes, vehicles, selectedRouteId, hiddenRouteIds }
     {visibleVehicles.map(vehicle => {
       const point = project(vehicle); const route = routes.find(item => item.id === vehicle.routeId)!;
       return <Pressable key={vehicle.id} accessibilityRole="button" accessibilityLabel={`${vehicle.id}, ${route.code}, ${vehicle.status}, demo`}
-        onPress={() => setSelectedVehicle(vehicle.id)} style={[styles.marker, { left: point.x - 15, top: point.y - 15, opacity: !selectedRouteId || selectedRouteId === route.id ? 1 : 0.3,
+        onPress={() => { setSelectedVehicle(vehicle.id); onSelectVehicle(vehicle.id); }} style={[styles.marker, { left: point.x - 15, top: point.y - 15, opacity: !selectedRouteId || selectedRouteId === route.id ? 1 : 0.3,
           backgroundColor: vehicle.status === 'Operating' ? route.color : colors.muted }]}>
         <Text style={styles.markerText}>{vehicle.id.slice(-2)}</Text>
       </Pressable>;
