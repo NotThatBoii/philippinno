@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { CEBU_REGION } from '../constants/map';
 import { colors } from '../constants/theme';
@@ -10,6 +10,8 @@ export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hidd
   const map = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
   const [slow, setSlow] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const latestVehicles = useRef(vehicles);
   latestVehicles.current = vehicles;
   const previousStop = useRef(pickupStop.id);
@@ -22,7 +24,7 @@ export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hidd
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), 12000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [attempt]);
   useEffect(() => {
     if (ready && recenterRequest > 0) map.current?.animateToRegion(CEBU_REGION, 700);
   }, [recenterRequest, ready]);
@@ -44,8 +46,9 @@ export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hidd
     });
   }, [ready,selectedVehicleId,pickupStop]);
   return <View style={styles.fill}>
-    <MapView ref={map} style={styles.fill} provider={PROVIDER_GOOGLE} initialRegion={CEBU_REGION}
-      onMapReady={() => setReady(true)} showsMyLocationButton={false} showsCompass
+    <MapView key={attempt} ref={map} style={StyleSheet.absoluteFill} provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined} initialRegion={CEBU_REGION}
+      onMapLoaded={() => setLoaded(true)} userInterfaceStyle="light"
+      onMapReady={() => { setReady(true); if (Platform.OS === 'ios') setLoaded(true); }} showsMyLocationButton={false} showsCompass
       mapType="standard" showsBuildings showsPointsOfInterests scrollEnabled zoomEnabled rotateEnabled pitchEnabled
       toolbarEnabled={false} accessibilityLabel="Cebu City map" mapPadding={{ top: 10, right: 10, bottom: 15, left: 10 }}>
       {routes.filter(route => !hiddenRouteIds.includes(route.id)).flatMap(route => {
@@ -68,9 +71,10 @@ export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hidd
       {destination&&<Marker coordinate={destination} title={'Destination · '+destination.name} pinColor="#B33544" zIndex={12}/>}
       {coordinate && <Marker coordinate={coordinate} title="Your location" description="Last requested position" pinColor={colors.blue} />}
     </MapView>
-    {!ready && <View pointerEvents="none" style={styles.loading}>
+    {(!ready || (!loaded && slow)) && <View style={styles.loading}>
       <ActivityIndicator color={colors.blue} />
       <Text style={styles.message}>{slow ? 'Map is taking longer to load. Check your internet connection.' : 'Opening Cebu…'}</Text>
+      {slow && <Pressable accessibilityRole="button" onPress={() => { setReady(false); setLoaded(false); setSlow(false); setAttempt(value => value + 1); }}><Text style={{ color: colors.blue, textAlign: 'center', padding: 8 }}>Retry street map</Text></Pressable>}
     </View>}
   </View>;
 }

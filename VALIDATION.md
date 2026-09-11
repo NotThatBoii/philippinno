@@ -1,5 +1,13 @@
 # Validation
 
+## Street map repair · September 12, 2026
+
+- Web now uses Leaflet 1.9.4 with OpenStreetMap street tiles, attribution, directional route overlays, moving jeepneys, route selection/toggles, pickup/destination/user markers and camera controls. Geometry remains approximate demo data.
+- Native MapView explicitly fills its container, uses Google on Android / Apple on iOS, requests light mode, and offers a retry when loading stalls. These are compatibility improvements; the reported phone black map has not been reproduced or confirmed fixed.
+- TypeScript and all 18 tests passed. Android/Hermes and web production exports passed. Leaflet CSS warns about unused default marker/layer-control images; our markers use DOM icons and circles.
+- Browser visual testing was blocked by the automation runtime failing to initialize, including after reset. No Android device or ADB was available.
+- Manual verification: run `npx expo start --clear --go`, scan in compatible Expo Go, check street labels beneath all routes, pan/zoom, select/hide routes, select moving jeepneys, recenter and retry on slow internet. Repeat on web, resize and navigate away/back. Denied location must retain the USC map.
+
 ## Phase 4 · September 11, 2026
 
 - TypeScript passed. All 18 tests passed: five new tests cover preference

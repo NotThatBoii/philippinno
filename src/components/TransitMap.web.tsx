@@ -1,71 +1,102 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../constants/theme';
+import { useEffect, useRef, useState } from 'react';
+import type * as Leaflet from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import type { TransitMapProps } from '../types/transit';
 import type { Coordinate } from '../types/location';
 import { USC_TALAMBAN } from '../data/landmarks';
 
-/** A coordinate-based schematic for testing GPS without a native Maps SDK. */
-export function TransitMap(props: TransitMapProps) {
-  const [showFallback, setShowFallback] = useState(false);
-  if (showFallback) return <View style={{flex: 1}}><SchematicMap {...props} />
-    <Pressable accessibilityRole="button" onPress={() => setShowFallback(false)} style={{padding: 10, alignItems: 'center'}}><Text>Close optional schematic</Text></Pressable>
-  </View>;
-  return <View style={{flex: 1, backgroundColor: '#EDF2F5', alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14}}>
-    <Text style={{fontSize: 19, fontWeight: '700', color: colors.navy}}>Open the street map on Android</Text>
-    <Text style={{color: colors.muted, textAlign: 'center', lineHeight: 22}}>Scan the Expo QR code with Expo Go on your phone to see Cebu streets, moving jeepneys and route overlays.</Text>
-    <Pressable accessibilityRole="button" onPress={() => setShowFallback(true)} style={{padding: 14, borderRadius: 12, backgroundColor: colors.white}}>
-      <Text style={{color: colors.blue}}>Show optional web schematic</Text>
-    </Pressable>
-  </View>;
-}
+const position = (point: Coordinate): [number, number] => [point.latitude, point.longitude];
 
-function SchematicMap({ routes, vehicles, selectedRouteId, hiddenRouteIds, onSelectVehicle, pickupStop, destination }: TransitMapProps) {
-  const [size, setSize] = useState({ width: 390, height: 300 });
-  const [selectedVehicle, setSelectedVehicle] = useState<string | null>(null);
-  const visibleRoutes = routes.filter(route => !hiddenRouteIds.includes(route.id));
-  const visibleVehicles = vehicles.filter(vehicle => !hiddenRouteIds.includes(vehicle.routeId));
-  const points = [...visibleRoutes.filter(route => !selectedRouteId || route.id === selectedRouteId).flatMap(route => [...route.coordinates, ...route.returnCoordinates]), USC_TALAMBAN, pickupStop];
-  const minLat = Math.min(...points.map(point => point.latitude));
-  const maxLat = Math.max(...points.map(point => point.latitude));
-  const minLon = Math.min(...points.map(point => point.longitude));
-  const maxLon = Math.max(...points.map(point => point.longitude));
-  const project = (point: Coordinate) => ({
-    x: 32 + ((point.longitude - minLon) / Math.max(0.001, maxLon - minLon)) * (size.width - 64),
-    y: 45 + ((maxLat - point.latitude) / Math.max(0.001, maxLat - minLat)) * (size.height - 80),
-  });
-  const selected = visibleVehicles.find(vehicle => vehicle.id === selectedVehicle);
-  return <View style={styles.map} onLayout={event => setSize(event.nativeEvent.layout)}>
-    <Text style={styles.caption}>CEBU · DEMO SCHEMATIC · NOT A STREET MAP</Text>
-    {visibleRoutes.flatMap(route => [route.coordinates, route.returnCoordinates].map((path, direction) => <View key={`${route.id}-${direction}`} style={StyleSheet.absoluteFill} pointerEvents="none">
-      {path.slice(1).map((point, index) => {
-        const start = project(path[index]); const end = project(point);
-        const length = Math.hypot(end.x - start.x, end.y - start.y);
-        return <View key={index} style={{ position: 'absolute', height: direction ? 2 : 4, width: length, backgroundColor: route.color,
-          opacity: !selectedRouteId || selectedRouteId === route.id ? (direction ? 0.6 : 0.9) : 0.15,
-          left: (start.x + end.x) / 2 - length / 2, top: (start.y + end.y) / 2 - 2,
-          transform: [{ rotate: `${Math.atan2(end.y - start.y, end.x - start.x)}rad` }] }} />;
-      })}
-    </View>))}
-    {visibleVehicles.map(vehicle => {
-      const point = project(vehicle); const route = routes.find(item => item.id === vehicle.routeId)!;
-      return <Pressable key={vehicle.id} accessibilityRole="button" accessibilityLabel={`${vehicle.id}, ${route.code}, ${vehicle.status}, demo`}
-        onPress={() => { setSelectedVehicle(vehicle.id); onSelectVehicle(vehicle.id); }} style={[styles.marker, { left: point.x - 15, top: point.y - 15, opacity: !selectedRouteId || selectedRouteId === route.id ? 1 : 0.3,
-          backgroundColor: vehicle.status === 'Operating' ? route.color : colors.muted }]}>
-        <Text style={styles.markerText}>{vehicle.id.slice(-2)}</Text>
-      </Pressable>;
-    })}
-    <Text accessibilityLabel="USC Talamban Campus landmark" style={{ position: 'absolute', left: project(USC_TALAMBAN).x - 25,
-      top: project(USC_TALAMBAN).y - 12, color: '#086143', backgroundColor: 'white', fontSize: 10, padding: 3, borderRadius: 4 }}>● USC-TC</Text>
-    <Text accessibilityLabel={'Pickup: ' + pickupStop.name} style={{position:'absolute',left:project(pickupStop).x-20,top:project(pickupStop).y+12,fontSize:10,color:'#946000',backgroundColor:'white'}}>⚑ Pickup</Text>
-    {destination&&<Text accessibilityLabel={'Destination: '+destination.name} style={{position:'absolute',left:project(destination).x-25,top:project(destination).y-12,fontSize:10,color:'#B33544',backgroundColor:'white'}}>⚑ Destination</Text>}
-    <Text pointerEvents="none" style={styles.footer}>{selected ? `${selected.id} · ${selected.status} · DEMO` : 'Native Google Map available on Android / iOS'}</Text>
-  </View>;
+/** Web-only street tiles; all route geometry and GPS remain in the shared data layer. */
+export function TransitMap(props: TransitMapProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const latest = useRef(props);
+  latest.current = props;
+  const [engine, setEngine] = useState<{ L: typeof Leaflet; map: Leaflet.Map }>();
+  const [message, setMessage] = useState('Opening Cebu street map…');
+  const markers = useRef(new Map<string, Leaflet.Marker>());
+
+  useEffect(() => {
+    let disposed = false;
+    let map: Leaflet.Map | undefined;
+    let observer: ResizeObserver | undefined;
+    void import('leaflet').then(L => {
+      if (disposed || !container.current) return;
+      map = L.map(container.current, { zoomControl: true }).setView(position(USC_TALAMBAN), 14);
+      const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      });
+      tiles.on('tileload', () => { if (!disposed) setMessage(''); });
+      tiles.on('tileerror', () => { if (!disposed) setMessage('Street tiles could not load. Check your internet connection and reload.'); });
+      tiles.addTo(map);
+      observer = new ResizeObserver(() => map?.invalidateSize({ pan: false }));
+      observer.observe(container.current);
+      setEngine({ L, map });
+    }).catch(() => { if (!disposed) setMessage('Street map could not start. Please reload.'); });
+    return () => { disposed = true; observer?.disconnect(); map?.remove(); markers.current.clear(); };
+  }, []);
+
+  useEffect(() => {
+    if (!engine) return;
+    const { L, map } = engine;
+    const layer = L.layerGroup().addTo(map);
+    props.routes.filter(r => !props.hiddenRouteIds.includes(r.id)).forEach(route => {
+      const active = !props.selectedRouteId || props.selectedRouteId === route.id;
+      L.polyline(route.coordinates.map(position), { color: route.color, weight: active ? 5 : 3, opacity: active ? 0.9 : 0.2 }).addTo(layer);
+      L.polyline(route.returnCoordinates.map(position), { color: route.color, weight: active ? 4 : 2, opacity: active ? 0.65 : 0.15, dashArray: '8 5' }).addTo(layer);
+    });
+    const landmark = (point: Coordinate, title: string, color: string, permanent = false) => {
+      const label = document.createElement('span'); label.textContent = title;
+      L.circleMarker(position(point), { radius: 7, color, fillColor: 'white', fillOpacity: 1, weight: 3 })
+        .bindTooltip(label, { permanent, direction: 'top' }).addTo(layer);
+    };
+    landmark(USC_TALAMBAN, 'USC Talamban Campus', '#17805C', true);
+    landmark(props.pickupStop, 'Pickup · ' + props.pickupStop.name, '#946000');
+    if (props.destination) landmark(props.destination, 'Destination · ' + props.destination.name, '#B33544', true);
+    if (props.coordinate) landmark(props.coordinate, 'Your location', '#245BEB');
+    return () => { layer.remove(); };
+  }, [engine, props.routes, props.hiddenRouteIds, props.selectedRouteId, props.pickupStop, props.destination, props.coordinate]);
+
+  useEffect(() => {
+    if (!engine) return;
+    const { L, map } = engine;
+    const visible = props.vehicles.filter(v => !props.hiddenRouteIds.includes(v.routeId));
+    const ids = new Set(visible.map(v => v.id));
+    markers.current.forEach((marker, id) => { if (!ids.has(id)) { marker.remove(); markers.current.delete(id); } });
+    visible.forEach(vehicle => {
+      const route = props.routes.find(r => r.id === vehicle.routeId);
+      if (!route) return;
+      let marker = markers.current.get(vehicle.id);
+      const label = document.createElement('span');
+      label.textContent = vehicle.id;
+      label.style.cssText = 'display:block;padding:4px 6px;border:2px solid white;border-radius:12px;color:white;font:bold 11px sans-serif;white-space:nowrap;box-shadow:0 1px 4px #555;background:' + (vehicle.status === 'Operating' ? route.color : '#68778A');
+      const icon = L.divIcon({ html: label, className: '', iconSize: [64, 26], iconAnchor: [32, 13] });
+      if (!marker) {
+        marker = L.marker(position(vehicle), { icon, title: vehicle.id, keyboard: true }).addTo(map);
+        marker.on('click', () => latest.current.onSelectVehicle(vehicle.id));
+        markers.current.set(vehicle.id, marker);
+      }
+      marker.setLatLng(position(vehicle)).setIcon(icon).setOpacity(!props.selectedRouteId || props.selectedRouteId === route.id ? 1 : 0.35);
+      marker.setZIndexOffset(props.selectedVehicleId === vehicle.id ? 1000 : 0);
+    });
+  }, [engine, props.vehicles, props.routes, props.hiddenRouteIds, props.selectedRouteId, props.selectedVehicleId]);
+
+  useEffect(() => { if (engine && props.recenterRequest) engine.map.setView(position(USC_TALAMBAN), 14); }, [engine, props.recenterRequest]);
+  useEffect(() => { if (engine && props.coordinate) engine.map.setView(position(props.coordinate), 15); }, [engine, props.coordinate]);
+  useEffect(() => { if (engine) engine.map.panTo(position(props.pickupStop)); }, [engine, props.pickupStop]);
+  useEffect(() => {
+    if (!engine || !props.overviewRequest) return;
+    const points = props.routes.filter(r => !props.hiddenRouteIds.includes(r.id) && (!props.selectedRouteId || r.id === props.selectedRouteId))
+      .flatMap(r => [...r.coordinates, ...r.returnCoordinates]);
+    engine.map.fitBounds(engine.L.latLngBounds([...points, USC_TALAMBAN].map(position)), { padding: [40, 40], maxZoom: 15 });
+  }, [engine, props.overviewRequest, props.routes, props.hiddenRouteIds, props.selectedRouteId]);
+  useEffect(() => {
+    const vehicle = latest.current.vehicles.find(v => v.id === props.selectedVehicleId);
+    if (engine && vehicle) engine.map.fitBounds(engine.L.latLngBounds([position(vehicle), position(props.pickupStop)]), { padding: [45, 45], maxZoom: 16 });
+  }, [engine, props.selectedVehicleId, props.pickupStop]);
+
+  return <div style={{ position: 'absolute', inset: 0, isolation: 'isolate' }}>
+    <div ref={container} aria-label="Interactive Cebu street map" style={{ position: 'absolute', inset: 0, zIndex: 0 }} />
+    {message && <div role="status" style={{ position: 'absolute', bottom: 30, left: 12, right: 12, zIndex: 1, padding: 12, background: 'white', borderRadius: 10, color: '#102545', fontSize: 13 }}>{message}</div>}
+  </div>;
 }
-const styles = StyleSheet.create({
-  map: { flex: 1, minHeight: 160, backgroundColor: '#EDF2F5', overflow: 'hidden' },
-  caption: { position: 'absolute', top: 12, alignSelf: 'center', fontSize: 9, letterSpacing: 1, color: colors.muted },
-  marker: { position: 'absolute', width: 30, height: 30, borderRadius: 10, borderWidth: 2, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  markerText: { fontWeight: '800', fontSize: 10, color: colors.white },
-  footer: { position: 'absolute', bottom: 8, alignSelf: 'center', backgroundColor: '#FFFFFFE6', padding: 4, borderRadius: 5, fontSize: 9, color: colors.muted },
-});

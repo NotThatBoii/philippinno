@@ -38,7 +38,7 @@ Other commands:
 ```sh
 npm run android       # Launch an installed Android emulator
 npm run ios           # iOS simulator: macOS + Xcode required
-npm run web           # Animated demo schematic; Google Map is native-only
+npm run web           # Interactive OpenStreetMap streets with Leaflet
 npm run typecheck
 npm test              # Geometry, simulation, and subscription lifecycle tests
 npx expo install --check
@@ -47,13 +47,13 @@ npx expo export --platform all
 ```
 
 Expo Go needs no personal Maps API keys. Map tiles require internet. Android uses
-the native Google street map; the browser offers an optional debugging schematic.
+the native Google street map; the browser uses interactive OpenStreetMap street tiles.
 
 ## Android street-map check
 
 Run `npx expo start --clear --go`, then scan the QR code with Expo Go for SDK 57
 on Android. Keep the phone and laptop on the same Wi-Fi. Do not press W to test
-the native map: that opens the web fallback. If LAN connectivity fails, use
+the native map: that opens the separate web street map. If LAN connectivity fails, use
 `npx expo start --tunnel --go`.
 
 The map opens around USC Talamban with Google streets and labels beneath the
@@ -164,8 +164,8 @@ one tab and resume in the other, then try another stop and the empty state.
 
 Copy `.env.example` to `.env`. Set the Android and/or iOS Maps keys, enable the
 matching Maps SDK in Google Cloud, and restrict each key to the correct bundle
-identifier/package and Android signing fingerprint. Both platforms use
-`PROVIDER_GOOGLE`. The `react-native-maps` config plugin reads the environment
+identifier/package and Android signing fingerprint. Android uses
+`PROVIDER_GOOGLE`; iOS uses Apple Maps by default. The `react-native-maps` config plugin reads the environment
 variables when generating native projects. Rebuild after changing keys.
 
 For local builds, install the Android SDK (or Xcode on macOS), then run
@@ -187,7 +187,7 @@ App.tsx                         App shell and splash lifecycle
 app.config.ts                   Expo identity, permissions, Maps keys, splash
 index.ts                        Expo entry point
 src/
-  components/                   Brand, button, native map and web fallback
+  components/                   Brand, button, native map and web street map
   constants/                    Design tokens and initial Cebu map region
   data/                         Demo Cebu route geometry
   hooks/                        Location and foreground tracking lifecycle
