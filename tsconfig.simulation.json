@@ -12,5 +12,5 @@
     "outDir": ".test-build",
     "types": []
   },
-  "include": ["src/services/mockTrackingSource.ts", "src/services/arrival.ts", "src/data/stops.ts"]
+  "include": ["src/services/mockTrackingSource.ts", "src/services/arrival.ts", "src/data/stops.ts", "src/services/preferences.ts", "src/services/tripPlanning.ts"]
 }

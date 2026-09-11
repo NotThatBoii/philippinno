@@ -6,7 +6,7 @@ import { colors } from '../constants/theme';
 import type { TransitMapProps } from '../types/transit';
 import { USC_TALAMBAN } from '../data/landmarks';
 
-export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hiddenRouteIds, overviewRequest, recenterRequest, onSelectVehicle, pickupStop, selectedVehicleId }: TransitMapProps) {
+export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hiddenRouteIds, overviewRequest, recenterRequest, onSelectVehicle, pickupStop, selectedVehicleId, destination }: TransitMapProps) {
   const map = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -65,6 +65,7 @@ export function TransitMap({ coordinate, routes, vehicles, selectedRouteId, hidd
       <Marker coordinate={USC_TALAMBAN} title={USC_TALAMBAN.name} description={USC_TALAMBAN.description}
         pinColor="#17805C" zIndex={10} />
       <Marker key={pickupStop.id} coordinate={pickupStop} title={'Pickup · ' + pickupStop.name} description={pickupStop.directionLabel} pinColor="#946000" zIndex={11}/>
+      {destination&&<Marker coordinate={destination} title={'Destination · '+destination.name} pinColor="#B33544" zIndex={12}/>}
       {coordinate && <Marker coordinate={coordinate} title="Your location" description="Last requested position" pinColor={colors.blue} />}
     </MapView>
     {!ready && <View pointerEvents="none" style={styles.loading}>

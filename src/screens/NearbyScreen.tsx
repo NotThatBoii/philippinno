@@ -12,12 +12,13 @@ import { PickupSelector } from '../components/PickupSelector';
 import { colors } from '../constants/theme';
 
 export function NearbyScreen({navigation}: BottomTabScreenProps<TabParamList,'Nearby'>) {
-  const {stop,location,setSelectedVehicleId} = useJourney();
+  const {stop,location,setSelectedVehicleId,saved} = useJourney();
   const tracking = useTracking();
   const [wide,setWide] = useState(false);
   const [error,setError] = useState('');
   const anchor = location.coordinate ?? stop;
-  const rows = useMemo(()=>nearbyArrivals(tracking.vehicles,DEMO_ROUTES,stop,anchor,Date.now(),wide?Infinity:5),[tracking.vehicles,stop,anchor,wide]);
+  const radius=saved.preferences.nearbyRadiusKm;
+  const rows = useMemo(()=>nearbyArrivals(tracking.vehicles,DEMO_ROUTES,stop,anchor,Date.now(),wide?Infinity:radius).filter(item=>!saved.preferences.hideFull||item.vehicle.capacity!=='Full'),[tracking.vehicles,stop,anchor,wide,radius,saved.preferences.hideFull]);
   const locate = () => {
     if (!location.canAskAgain && Platform.OS!=='web') void Linking.openSettings().catch(()=>setError('Open device settings to enable location.'));
     else void location.locate();
@@ -31,9 +32,9 @@ export function NearbyScreen({navigation}: BottomTabScreenProps<TabParamList,'Ne
       </Pressable>
       <Pressable accessibilityRole="button" onPress={tracking.togglePause} style={styles.button}><Text style={styles.link}>{tracking.paused?'Resume demo':'Pause demo'}</Text></Pressable>
     </View>
-    <Text accessibilityLiveRegion="polite" style={styles.context}>{location.coordinate?'Distance from your last requested location.':'Location not set — distances from '+stop.name+'.'} {wide?'All approaching vehicles.':'Within 5 km.'} Estimates exclude traffic and walking; playback is 4×.</Text>
+    <Text accessibilityLiveRegion="polite" style={styles.context}>{location.coordinate?'Distance from your last requested location.':'Location not set — distances from '+stop.name+'.'} {wide?'All approaching vehicles.':'Within '+radius+' km.'} {saved.preferences.hideFull?'Full jeepneys hidden. ':''}Estimates exclude traffic and walking; playback is 4×.</Text>
     {(location.status==='denied'||location.status==='error'||error||tracking.error)&&<Text accessibilityRole="alert" style={styles.context}>{error||tracking.error||location.message}</Text>}
-    <Pressable accessibilityRole="button" onPress={()=>setWide(value=>!value)} style={styles.range}><Text style={styles.link}>{wide?'Limit to 5 km':'Show all approaching jeepneys'}</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={()=>setWide(value=>!value)} style={styles.range}><Text style={styles.link}>{wide?'Limit to '+radius+' km':'Show all approaching jeepneys'}</Text></Pressable>
     <FlatList data={rows} keyExtractor={item=>item.vehicle.id} contentContainerStyle={styles.list}
       ListEmptyComponent={<View style={styles.empty}><Text style={styles.cardTitle}>No approaching jeepneys here</Text><Text style={styles.note}>Try another pickup direction or show all approaching vehicles. Stopped, stale, opposite-direction and already-passed jeepneys have no pickup ETA.</Text></View>}
       renderItem={({item})=>{

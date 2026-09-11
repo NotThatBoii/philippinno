@@ -1,4 +1,4 @@
-# Jeepney app by PhilippInno · Phase 3
+# Jeepney app by PhilippInno · Phase 4
 
 PhilippInno is our group name, not the final app name. The launcher currently
 uses **Jeepney Preview** as a neutral placeholder. Candidates are **JeepneyGro**,
@@ -14,8 +14,8 @@ navigation, a native Google Map centered on Cebu, and on-demand foreground
 location. Phase 2 adds three demo corridors, 13 simulated jeepneys, colored route
 polylines, route visibility and highlighting, and pause/resume controls. Phase 3
 adds pickup selection, direction-aware arrival estimates, capacity indicators,
-jeepney details and Nearby arrivals. Full destination search, favorites and
-Firebase connections are still deferred.
+jeepney details and Nearby arrivals. Phase 4 adds route browsing, demo destination
+search, local bookmarks and settings/about. Firebase integration remains deferred.
 
 ## Run
 
@@ -71,6 +71,39 @@ The simulation and route geometry are unchanged.
 For your own APK/development build, configure `GOOGLE_MAPS_ANDROID_API_KEY`
 as described below; Expo Go does not need this extra setup.
 
+## Phase 4 routes, destinations and saved preferences
+
+- Routes lists 13C, 13H and 24G with searchable corridors, endpoints, estimated
+  outbound/return travel times, operating demo fleet counts and map highlighting.
+- Map search also finds demo destinations. Select a landmark, choose the pickup
+  and direction, and see compatible direct routes, approaching vehicles within
+  5 km of pickup, approximate pickup ETAs, and ride time at an assumed 20 km/h.
+  A valid trip can have no currently approaching vehicle.
+- Destination search covers eight reference landmarks, not arbitrary addresses.
+  Trip planning follows the directional road geometry and excludes stops behind
+  the pickup, same-stop journeys and unsupported destinations. Transfers and
+  next-loop trips are not invented. Time estimates omit traffic, dwell and walking.
+- Bookmark a route in Routes or Saved. Saved routes open on Map and survive
+  relaunch through AsyncStorage 2.2.0 (the installed Expo SDK's compatible version).
+  Storage is device-local; web storage is separate for each browser origin.
+- Settings offers a persisted 5/10 km Nearby radius and an option to hide Full
+  vehicles in Nearby, plus session-only simulation pause, permission settings,
+  privacy information, group branding and the provisional app name.
+- Loading/saving state disables edits until ready. Failed reads/writes show
+  recovery messages; failed writes leave previous UI preferences active. Unknown
+  saved route IDs are removed during validation. No GPS positions or search
+  history are persisted, and no account or Firebase service is required.
+
+Phase 4 manual check:
+1. Bookmark 13C, open Saved, reload the app and check it remains bookmarked.
+2. Unsave it and verify Saved's empty state; use Browse routes to return.
+3. Search Colon from Map with the default USC southbound pickup. Check the 13C
+   trip, pickup ETA when a vehicle is approaching, ride time and map button.
+4. Change to USC northbound and confirm that Colon has no direct trip.
+5. Try Country Mall northbound to Consolacion for 24G.
+6. Toggle the Nearby radius and Full filter in Settings, check Nearby, and
+   relaunch to verify both settings persist. Pause/resume should remain shared.
+
 ## Phase 3 passenger features
 
 - Choose a pickup and travel direction using the compact Pickup row on Map or
@@ -117,7 +150,8 @@ one tab and resume in the other, then try another stop and the empty state.
   `src/services/simulation.ts` to 1 for real-time speed.
 - Markers interpolate by distance along their directional path and switch to
   the return path at the endpoint. Both paths join exactly for continuous loops.
-- Pause/resume freezes elapsed simulation time. Leaving both Map and Nearby or backgrounding
+- Pause/resume freezes elapsed simulation time. Leaving tracking screens (Map,
+  Nearby, Routes and Saved) or backgrounding
   the native app unsubscribes; the final subscriber's removal clears the timer.
   The demo resumes without replaying background time. Relaunch resets the fleet.
 - Capacity values are seeded mock fields with visual indicators.
@@ -199,7 +233,7 @@ permission using the browser's site settings.
 Native permissions, map tiles, and real-device rendering require a physical
 device/emulator and are not established by TypeScript or bundle checks alone.
 
-## Next: Phase 4
+## Next: Phase 5
 
-Add full route browsing, destination search, saved routes, and settings/about.
-Phase 5 adds Firebase and the backend.
+Add Firebase real-time synchronization, backend ingestion structure and validation
+for future IoT GPS integration while retaining replaceable tracking/ETA services.

@@ -20,7 +20,7 @@ export function TransitMap(props: TransitMapProps) {
   </View>;
 }
 
-function SchematicMap({ routes, vehicles, selectedRouteId, hiddenRouteIds, onSelectVehicle, pickupStop }: TransitMapProps) {
+function SchematicMap({ routes, vehicles, selectedRouteId, hiddenRouteIds, onSelectVehicle, pickupStop, destination }: TransitMapProps) {
   const [size, setSize] = useState({ width: 390, height: 300 });
   const [selectedVehicle, setSelectedVehicle] = useState<string | null>(null);
   const visibleRoutes = routes.filter(route => !hiddenRouteIds.includes(route.id));
@@ -58,6 +58,7 @@ function SchematicMap({ routes, vehicles, selectedRouteId, hiddenRouteIds, onSel
     <Text accessibilityLabel="USC Talamban Campus landmark" style={{ position: 'absolute', left: project(USC_TALAMBAN).x - 25,
       top: project(USC_TALAMBAN).y - 12, color: '#086143', backgroundColor: 'white', fontSize: 10, padding: 3, borderRadius: 4 }}>● USC-TC</Text>
     <Text accessibilityLabel={'Pickup: ' + pickupStop.name} style={{position:'absolute',left:project(pickupStop).x-20,top:project(pickupStop).y+12,fontSize:10,color:'#946000',backgroundColor:'white'}}>⚑ Pickup</Text>
+    {destination&&<Text accessibilityLabel={'Destination: '+destination.name} style={{position:'absolute',left:project(destination).x-25,top:project(destination).y-12,fontSize:10,color:'#B33544',backgroundColor:'white'}}>⚑ Destination</Text>}
     <Text pointerEvents="none" style={styles.footer}>{selected ? `${selected.id} · ${selected.status} · DEMO` : 'Native Google Map available on Android / iOS'}</Text>
   </View>;
 }

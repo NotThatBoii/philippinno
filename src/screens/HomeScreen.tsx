@@ -1,5 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import type { TabParamList } from '../navigation/types';
+import { DESTINATIONS } from '../data/destinations';
+import { searchMatches } from '../services/tripPlanning';
 import { ActivityIndicator, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,7 +19,10 @@ import { colors } from '../constants/theme';
 import { PLAYBACK_SPEED } from '../services/simulation';
 
 export function HomeScreen() {
-  const {location, stop, selectedVehicleId, setSelectedVehicleId} = useJourney();
+  const {location, stop, selectedVehicleId, setSelectedVehicleId,mapRequest,destinationId,setDestinationId} = useJourney();
+  const navigation=useNavigation<BottomTabNavigationProp<TabParamList>>();
+  const appliedMapRequest=useRef(0);
+  const destination=DESTINATIONS.find(item=>item.id===destinationId);
   const tracking = useTracking();
   const latestVehicles = useRef(tracking.vehicles);
   latestVehicles.current = tracking.vehicles;
@@ -39,10 +46,23 @@ export function HomeScreen() {
       }
     }
   }, [selectedVehicleId]));
-  const matches = DEMO_ROUTES.filter(item => (item.code + ' ' + item.name).toLowerCase().includes(query.trim().toLowerCase()));
+  useFocusEffect(useCallback(()=>{
+    if(mapRequest&&appliedMapRequest.current!==mapRequest.sequence){
+      appliedMapRequest.current=mapRequest.sequence;
+      setSelectedRouteId(mapRequest.routeId);
+      setHiddenRouteIds(ids=>ids.filter(id=>id!==mapRequest.routeId));
+      setOverviewRequest(value=>value+1);
+      setExpanded(true);
+      setQuery('');
+    }
+  },[mapRequest]));
+  const matches = DEMO_ROUTES.filter(item => searchMatches(query,item.code+' '+item.name));
+  const destinationMatches=DESTINATIONS.filter(item=>searchMatches(query,item.name+' '+item.aliases));
+  const openDestination=(id:string)=>{setDestinationId(id);setQuery('');Keyboard.dismiss();navigation.navigate('Routes');};
   const selectRoute = (id: string | null) => {
     setSelectedRouteId(id);
     setSelectedVehicleId(null);
+    setDestinationId(null);
     setHiddenRouteIds(ids => id ? ids.filter(value => value !== id) : []);
     setOverviewRequest(value => value + 1);
     setQuery('');
@@ -68,9 +88,9 @@ export function HomeScreen() {
   return <SafeAreaView edges={['top']} style={styles.screen}>
     <View style={styles.searchRow}>
       <Ionicons name="search-outline" size={20} color={colors.muted} />
-      <TextInput accessibilityLabel="Search demo routes" placeholder="Search routes · 13C, Pit-os, Colon…" placeholderTextColor={colors.muted}
+      <TextInput accessibilityLabel="Search routes or destinations" placeholder="Where to? · Route or destination" placeholderTextColor={colors.muted}
         value={query} onChangeText={setQuery} style={styles.searchInput} returnKeyType="search"
-        onSubmitEditing={() => { if (matches.length === 1) selectRoute(matches[0].id); }} />
+        onSubmitEditing={() => { if(destinationMatches.length===1)openDestination(destinationMatches[0].id);else if (matches.length === 1) selectRoute(matches[0].id); }} />
       {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} style={styles.iconButton}>
         <Ionicons name="close" size={20} color={colors.navy} />
       </Pressable>}
@@ -78,12 +98,14 @@ export function HomeScreen() {
     <View style={styles.map}>
       <TransitMap coordinate={location.coordinate} routes={DEMO_ROUTES} vehicles={tracking.vehicles}
         selectedRouteId={selectedRouteId} hiddenRouteIds={hiddenRouteIds} overviewRequest={overviewRequest}
-        recenterRequest={recenterRequest} onSelectVehicle={selectVehicle} pickupStop={stop} selectedVehicleId={selectedVehicleId} />
-      {!!query.trim() && <View style={styles.results}>
-        {matches.length ? matches.map(item => <Pressable key={item.id} accessibilityRole="button" onPress={() => selectRoute(item.id)} style={styles.result}>
+        recenterRequest={recenterRequest} onSelectVehicle={selectVehicle} pickupStop={stop} selectedVehicleId={selectedVehicleId} destination={destination} />
+      {!!query.trim() && <ScrollView style={styles.results} keyboardShouldPersistTaps="handled">
+        {matches.map(item => <Pressable key={item.id} accessibilityRole="button" onPress={() => selectRoute(item.id)} style={styles.result}>
           <Text style={[styles.title, {color: item.color}]}>{item.code}</Text><Text style={styles.detail}>{item.name}</Text>
-        </Pressable>) : <Text style={styles.detail}>No demo routes match. Try 13C, 13H or 24G.</Text>}
-      </View>}
+        </Pressable>)}
+        {destinationMatches.map(item=><Pressable key={'destination-'+item.id} accessibilityRole="button" accessibilityLabel={'Destination '+item.name} onPress={()=>openDestination(item.id)} style={styles.result}><Text style={styles.title}>{item.name}</Text><Text style={styles.detail}>Destination · Find direct routes</Text></Pressable>)}
+        {!matches.length&&!destinationMatches.length&&<Text style={styles.detail}>No demo routes or landmarks match.</Text>}
+      </ScrollView>}
       <View style={styles.mapButtons}>
         <Pressable accessibilityRole="button" accessibilityLabel="Recenter on USC Talamban" onPress={() => setRecenterRequest(value => value + 1)} style={styles.floatingButton}>
           <Ionicons name="locate-outline" size={23} color={colors.navy} />
@@ -110,7 +132,8 @@ export function HomeScreen() {
         <Ionicons name={expanded ? 'chevron-down' : 'chevron-up'} size={20} color={colors.navy} />
       </Pressable>
       {expanded && <ScrollView contentContainerStyle={styles.sheetContent}>
-        {route && <Text style={styles.detail}>{route.name}</Text>}
+        {destination && <Text style={styles.title}>Destination · {destination.name}</Text>}
+        {route && !vehicle && <Text style={styles.detail}>{route.name}</Text>}
         {vehicle && route && arrival && <JeepneyDetails vehicle={vehicle} route={route} arrival={arrival} stop={stop}/>}
         <Text style={styles.detail}>{tracking.running ? 'Simulation running' : 'Simulation paused'} · {PLAYBACK_SPEED}× playback · {tracking.vehicles.length} demo jeepneys</Text>
         {tracking.error && <Text accessibilityRole="alert" style={styles.detail}>{tracking.error}</Text>}
@@ -127,7 +150,7 @@ const styles = StyleSheet.create({
   map: { flex: 1, minHeight: 180, overflow: 'hidden' },
   mapButtons: { position: 'absolute', right: 12, top: 60, gap: 10 },
   floatingButton: { width: 46, height: 46, backgroundColor: colors.white, borderRadius: 23, alignItems: 'center', justifyContent: 'center', elevation: 4, boxShadow: '0px 2px 8px #10254522' },
-  results: { position: 'absolute', top: 4, left: 12, right: 12, backgroundColor: colors.white, borderRadius: 12, padding: 12, elevation: 6, zIndex: 2 },
+  results: { position: 'absolute', top: 4, left: 12, right: 12, maxHeight:'75%', backgroundColor: colors.white, borderRadius: 12, padding: 12, elevation: 6, zIndex: 2 },
   result: { paddingVertical: 10, gap: 4 },
   notice: { position: 'absolute', bottom: 24, left: 12, right: 12, backgroundColor: colors.white, padding: 10, borderRadius: 10 },
   sheet: { borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.white },

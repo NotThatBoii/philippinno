@@ -4,7 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ComponentProps } from 'react';
 import { HomeScreen } from '../screens/HomeScreen';
-import { FeatureScreen } from '../screens/FeatureScreen';
+import { RoutesScreen } from '../screens/RoutesScreen';
+import { SavedScreen } from '../screens/SavedScreen';
+import { SettingsScreen } from '../screens/SettingsScreen';
 import { colors } from '../constants/theme';
 import type { TabParamList } from './types';
 import { JourneyProvider } from '../hooks/JourneyContext';
@@ -24,10 +26,10 @@ export function AppNavigator() {
       tabBarIcon: ({ color, size }) => <Ionicons name={icons[route.name]} size={size} color={color} />,
     })}>
       <Tab.Screen name="Map" component={HomeScreen} />
-      <Tab.Screen name="Routes" component={FeatureScreen} />
+      <Tab.Screen name="Routes" component={RoutesScreen} />
       <Tab.Screen name="Nearby" component={NearbyScreen} />
-      <Tab.Screen name="Saved" component={FeatureScreen} />
-      <Tab.Screen name="Settings" component={FeatureScreen} />
+      <Tab.Screen name="Saved" component={SavedScreen} />
+      <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   </NavigationContainer></JourneyProvider>;
 }

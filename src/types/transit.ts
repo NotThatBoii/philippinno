@@ -1,5 +1,6 @@
 import type { Coordinate } from './location';
 import type { PickupStop } from './arrival';
+import type { Destination } from '../data/destinations';
 
 export type Capacity = 'Low' | 'Moderate' | 'Almost Full' | 'Full';
 export type OperatingStatus = 'Operating' | 'Out of service';
@@ -47,4 +48,5 @@ export interface TransitMapProps {
   onSelectVehicle: (id: string) => void;
   pickupStop: PickupStop;
   selectedVehicleId: string | null;
+  destination?: Destination;
 }

@@ -1,5 +1,21 @@
 # Validation
 
+## Phase 4 · September 11, 2026
+
+- TypeScript passed. All 18 tests passed: five new tests cover preference
+  persistence across repository instances, write/read failures, malformed data,
+  search normalization, pickup direction, unsupported/same-stop destinations,
+  USC-to-Colon/Mandaue and Country-Mall-to-Consolacion direct trip plans.
+- Final Android/Hermes and web production exports passed.
+- AsyncStorage 2.2.0 matches the installed Expo SDK's bundled native module list.
+  Package lock updated; no routing, GPS, Firebase or geocoding service added.
+- Browser interaction testing was attempted but the computer-use tool could not
+  initialize its runtime assets, including after a reset. Phase 4 visual layout,
+  actual AsyncStorage relaunch persistence, and navigation clicks therefore remain
+  manual checks. Storage logic was tested with an injected storage adapter.
+- No physical Android device/emulator was available. Use the Phase 4 checklist
+  in README for native route highlighting, destination markers and persistence.
+
 ## Phase 3 · September 10, 2026
 
 - TypeScript passed; all 13 tests passed (six new arrival tests plus seven existing
