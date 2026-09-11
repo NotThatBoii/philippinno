@@ -2,6 +2,8 @@
 
 ## Street map repair · September 12, 2026
 
+- User clarified Android, Google logo only, with no routes/pins. This matches symptoms in open Expo issue https://github.com/expo/expo/issues/49323 for SDK 57; this is a likely external cause, not confirmed by device logs. Retry/layout changes cannot repair Expo Go's bundled native Maps configuration.
+
 - Web now uses Leaflet 1.9.4 with OpenStreetMap street tiles, attribution, directional route overlays, moving jeepneys, route selection/toggles, pickup/destination/user markers and camera controls. Geometry remains approximate demo data.
 - Native MapView explicitly fills its container, uses Google on Android / Apple on iOS, requests light mode, and offers a retry when loading stalls. These are compatibility improvements; the reported phone black map has not been reproduced or confirmed fixed.
 - TypeScript and all 18 tests passed. Android/Hermes and web production exports passed. Leaflet CSS warns about unused default marker/layer-control images; our markers use DOM icons and circles.

@@ -51,6 +51,15 @@ the native Google street map; the browser uses interactive OpenStreetMap street 
 
 ## Android street-map check
 
+If Expo Go shows a black map with only the Google logo, this matches an open
+[Expo SDK 57 Android report](https://github.com/expo/expo/issues/49323).
+Update Expo Go to a compatible release and restart the server with a cleared
+cache. This is not a guaranteed fix: if it persists, capture Android device logs
+to distinguish Google Maps authorization, networking and renderer failures.
+A separate development build with your own correctly restricted Maps key avoids
+depending on Expo Go's Maps configuration; see native-build setup below.
+The web street map is independent of Expo Go and uses OpenStreetMap tiles.
+
 Run `npx expo start --clear --go`, then scan the QR code with Expo Go for SDK 57
 on Android. Keep the phone and laptop on the same Wi-Fi. Do not press W to test
 the native map: that opens the separate web street map. If LAN connectivity fails, use
