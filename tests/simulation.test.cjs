@@ -82,8 +82,8 @@ test('reference corridors reach the required endpoint areas and USC-TC', () => {
   assert.ok(near(byCode['13H'].coordinates, 10.3963948, 123.9216928, 0.08));
   assert.ok(near(byCode['13H'].coordinates, 10.327787, 123.941407, 0.08));
   assert.ok(near(byCode['24G'].coordinates, 10.3792244, 123.9647202, 0.08));
-  assert.ok(near(byCode['24G'].coordinates, 10.3392502, 123.9114875, 0.08));
-  assert.ok(!near(byCode['24G'].coordinates, 10.3545653, 123.9145849, 0.5));
+  assert.ok(near(byCode['24G'].coordinates, 10.3961728, 123.9216647, 0.08));
+  assert.ok(near(byCode['24G'].coordinates, 10.3545653, 123.9145849, 0.08));
   for (const route of DEMO_ROUTES) {
     for (const path of [route.coordinates, route.returnCoordinates]) {
       assert.ok(path.length > 450);

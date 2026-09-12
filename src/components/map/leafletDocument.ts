@@ -37,6 +37,15 @@ window.transitMap = {
         L.polyline(r.coordinates.map(position),{color:r.color,weight:active(r.id)?5:3,opacity:active(r.id)?0.9:0.2}).addTo(lines);
         L.polyline(r.returnCoordinates.map(position),{color:r.color,weight:active(r.id)?4:2,opacity:active(r.id)?0.65:0.15,dashArray:'8 5'}).addTo(lines);
       });
+      config.terminals.forEach(t => {
+        const visibleIds = t.routeIds.filter(id => !hidden(id));
+        if(!visibleIds.length) return;
+        const highlighted = visibleIds.some(active);
+        const pin = text('⚑');
+        pin.style.cssText = 'background:#102545;color:white;border:2px solid white;border-radius:16px 16px 16px 0;text-align:center;font:bold 22px sans-serif;box-shadow:0 2px 5px #777';
+        L.marker(position(t),{icon:L.divIcon({html:pin,className:'',iconSize:[30,32],iconAnchor:[15,30]}),title:t.name,opacity:highlighted?1:0.35,zIndexOffset:300})
+          .bindTooltip(text(t.name),{permanent:highlighted,direction:'auto',offset:[0,-16]}).addTo(lines);
+      });
       routesKey = key;
     }
     const landmarkKey = JSON.stringify([state.pickupStop,state.destination,state.coordinate]);
@@ -65,7 +74,7 @@ window.transitMap = {
       }
       marker.setLatLng(position(v)).setIcon(icon).setOpacity(active(v.routeId)?1:0.35);
       marker.setZIndexOffset(state.selectedVehicleId === v.id ? 1000 : 0);
-      marker.unbindTooltip().bindTooltip(text(v.id+' · '+v.capacity+' · '+v.status));
+      marker.unbindTooltip().bindTooltip(text(v.id+' · '+v.capacityText+' · '+v.status));
     });
     // Camera commands are edge-triggered: ordinary GPS updates never reset a user's pan/zoom.
     if(state.overviewRequest && (!previous || state.overviewRequest !== previous.overviewRequest || key !== previous.key)) {

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { USC_TALAMBAN } from '../data/landmarks';
+import { ROUTE_TERMINALS } from '../data/terminals';
+import { capacityLabel } from '../data/passengerLoad';
 import { colors } from '../constants/theme';
 import type { TransitMapProps } from '../types/transit';
 import { MAP_HTML } from './map/leafletDocument';
@@ -31,12 +33,12 @@ export function TransitMap(props: TransitMapProps) {
   }, [attempt, tilesLoaded]);
 
   useEffect(() => {
-    if (ready) webview.current?.injectJavaScript(command('configure', {routes: props.routes, campus: USC_TALAMBAN}));
+    if (ready) webview.current?.injectJavaScript(command('configure', {routes: props.routes, campus: USC_TALAMBAN, terminals: ROUTE_TERMINALS}));
   }, [ready, props.routes]);
   useEffect(() => {
     if (!ready) return;
     const {onSelectVehicle, routes, ...state} = props;
-    webview.current?.injectJavaScript(command('update', state));
+    webview.current?.injectJavaScript(command('update', {...state, vehicles:state.vehicles.map(v=>({...v,capacityText:capacityLabel(v.capacity)}))}));
   }, [ready, props]);
 
   const retry = () => {

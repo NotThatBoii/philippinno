@@ -1,5 +1,13 @@
 # Validation
 
+## Prototype route and presentation corrections · September 13, 2026
+
+- 24G now runs Consolacion–Pit-os via A.S. Fortuna, Foodland, USC-TC and Bacayan. It joins the existing reference-aligned directional 13H shapes at exact shared Foodland vertices, replacing the Country Mall turnaround. No new straight-line road connection was introduced. Pickup directions/services and the direct-trip regression were updated; Country Mall no longer advertises 24G.
+- All route ends have named flag pins on mobile/web, with a single shared Pit-os terminal. Pins follow route visibility and highlighting. Coordinates are derived in the terminal data module from the route endpoints, not hard-coded in UI components.
+- Replaced the rising signal bars with a passenger icon, occupancy labels and room hints. Internal simulated capacity values remain compatible with the existing filters and ETA architecture.
+- TypeScript, all 18 tests and Android/web exports passed. Existing tests verify exact endpoint joins, road-shape bounds, 12 simulated hours of movement, pickup-to-route proximity and Pit-os–Consolacion trip planning. Browser verification shows the new 24G corridor and terminal pins. No phone was connected for a fresh native check this turn.
+- No backend added. Routes remain approximate prototype geometry, not certified service data.
+
 ## Mobile OpenStreetMap · September 12, 2026
 
 - Diagnosed on the user's TECNO KJ8 / Expo Go 57.0.9 over wireless ADB: native Google Maps reported authorization failure for `host.exp.exponent`. Changing app layout or route geometry could not repair Expo Go's embedded credentials.

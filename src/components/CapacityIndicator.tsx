@@ -1,16 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { Capacity } from '../types/transit';
-const levels: Record<Capacity, {bars:number;color:string;hint:string}> = {
-  Low:{bars:1,color:'#14734C',hint:'Plenty of room'},
-  Moderate:{bars:2,color:'#245BEB',hint:'Some room'},
-  'Almost Full':{bars:3,color:'#946000',hint:'Limited room'},
-  Full:{bars:4,color:'#B33544',hint:'No room indicated'},
-};
+import { PASSENGER_LOAD } from '../data/passengerLoad';
 export function CapacityIndicator({capacity}: {capacity: Capacity}) {
-  const level = levels[capacity];
-  return <View accessibilityLabel={'Capacity: ' + capacity + ' — ' + level.hint} style={styles.row}>
-    <View style={styles.bars}>{[1,2,3,4].map(n => <View key={n} style={{width:5,height:6+n*3,borderRadius:2,backgroundColor:n<=level.bars?level.color:'#E2E8F2'}} />)}</View>
-    <Text style={[styles.text,{color:level.color}]}>{capacity}</Text>
+  const level = PASSENGER_LOAD[capacity];
+  return <View accessibilityLabel={`Passenger occupancy: ${level.label}. ${level.hint}`} style={styles.row}>
+    <Ionicons name="people-outline" size={21} color={level.color}/>
+    <View style={{flexShrink:1}}><Text style={[styles.label,{color:level.color}]}>{level.label}</Text><Text style={styles.hint}>{level.hint}</Text></View>
   </View>;
 }
-const styles=StyleSheet.create({row:{flexDirection:'row',alignItems:'center',gap:7},bars:{flexDirection:'row',gap:2,alignItems:'flex-end'},text:{fontSize:12,fontWeight:'700'}});
+const styles=StyleSheet.create({row:{flexDirection:'row',alignItems:'center',gap:7,flexShrink:1},label:{fontSize:12,fontWeight:'700'},hint:{fontSize:11,color:'#52647A',marginTop:2}});

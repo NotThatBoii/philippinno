@@ -3,6 +3,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { TabParamList } from '../navigation/types';
 import { DESTINATIONS } from '../data/destinations';
+import { capacityLabel } from '../data/passengerLoad';
 import { searchMatches } from '../services/tripPlanning';
 import { ActivityIndicator, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -126,7 +127,7 @@ export function HomeScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Collapse map details' : 'Expand map details'}
         accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={styles.sheetHeader}>
         <View style={{flex: 1}}>
-          <Text numberOfLines={1} style={styles.title}>{vehicle ? vehicle.id + ' · ' + vehicle.capacity : route ? route.code + ' · ' + route.origin + ' ⇄ ' + route.destination : 'Cebu routes · Demo GPS'}</Text>
+          <Text numberOfLines={1} style={styles.title}>{vehicle ? vehicle.id + ' · ' + capacityLabel(vehicle.capacity) : route ? route.code + ' · ' + route.origin + ' ⇄ ' + route.destination : 'Cebu routes · Demo GPS'}</Text>
           <Text numberOfLines={1} style={styles.detail}>{arrival ? etaLabel(arrival) + ' · To ' + stop.name : 'Tap a jeepney or route for details'}</Text>
         </View>
         <Ionicons name={expanded ? 'chevron-down' : 'chevron-up'} size={20} color={colors.navy} />

@@ -51,12 +51,7 @@ Distances are approximate. They describe the demo shape, not an official trip.
   A.C. Cortes to M.C. Briones and A.S. Fortuna. This preserves different Centro
   approaches. Pacific Mall lies on 24G's north-road corridor; no unsupported
   extra 13H detour to Pacific Mall is added to the written Mercado flow.
-- **24G:** Consolacion near SM's highway frontage via the public-market area,
-  Cebu North Road/M.C. Briones, Maguikay, A.S. Fortuna and Foodland to Country
-  Mall. Country Mall uses connected frontage/driveway geometry for its small
-  turnaround. The PDF shows the Country Mall side but cuts off before Consolacion;
-  that northern extension follows the written corridor and OSM roads. No optional
-  extension to USC-TC or Pit-os was invented.
+- **24G (prototype correction, September 13):** Consolacion → Cebu North Road / M.C. Briones → Maguikay → A.S. Fortuna → Foodland → Gov. M. Cuenco → USC-TC → Talamban / Bacayan → Pit-os Terminal. Replaces the Country Mall turnaround at the user’s direction. Reuses the already reference-aligned 13H northbound and southbound road shapes at exact common Foodland vertices; no straight-line connector added. The change is user-directed approximate prototype routing, not a newly verified official route.
 - Tintay, Pit-os and Consolacion use road-access turnaround points close to the
   named terminals/landmarks. Exact terminal bay movements are not surveyed.
   Each outbound end equals its inbound start, and the return end equals the
@@ -64,7 +59,7 @@ Distances are approximate. They describe the demo shape, not an official trip.
 
 ## Validation and limits
 
-- All 3,319 consecutive segments across the six shapes were checked against
+- The original 3,319 consecutive segments across the six shapes were checked against
   adjacent vertices of connected OSM drivable ways in the retrieved road graph.
   The longest source segment is approximately 394 m on a straight mapped road;
   bends retain their intermediate OSM vertices rather than landmark-to-landmark
@@ -77,7 +72,7 @@ Distances are approximate. They describe the demo shape, not an official trip.
   correct outbound/inbound shape over 12 simulated hours.
 - The source clock, subscription lifecycle, speed, capacity, status and timestamps
   are retained. All 13 vehicles operate: 13C-01…05, 13H-01…04, 24G-01…04.
-- Native Android Google Maps remains the renderer. Solid outbound and dashed
+- Mobile and web use Leaflet / OpenStreetMap. Solid outbound and dashed
   inbound paths are independently colored. Route switches control visibility;
   selection emphasizes one route while retaining the others at reduced opacity.
   USC-TC remains a permanent landmark and is included when fitting route bounds.

@@ -17,8 +17,8 @@ export const DEMO_ROUTES: DemoRoute[] = [
     coordinates: route13H.outbound, returnCoordinates: route13H.inbound, vehicleCount: 4,
   },
   {
-    id: '24G', code: '24G', name: 'Consolacion ⇄ Country Mall via A.S. Fortuna',
-    origin: 'Consolacion', destination: 'Gaisano Country Mall / Banilad', color: '#7B55C7', isDemo: true,
+    id: '24G', code: '24G', name: 'Consolacion ⇄ Pit-os Terminal via A.S. Fortuna',
+    origin: 'Consolacion', destination: 'Pit-os Terminal', color: '#7B55C7', isDemo: true,
     coordinates: route24G.outbound, returnCoordinates: route24G.inbound, vehicleCount: 4,
   },
 ];

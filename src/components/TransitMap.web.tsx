@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import type { TransitMapProps } from '../types/transit';
 import type { Coordinate } from '../types/location';
 import { USC_TALAMBAN } from '../data/landmarks';
+import { ROUTE_TERMINALS } from '../data/terminals';
 
 const position = (point: Coordinate): [number, number] => [point.latitude, point.longitude];
 
@@ -44,6 +45,16 @@ export function TransitMap(props: TransitMapProps) {
       const active = !props.selectedRouteId || props.selectedRouteId === route.id;
       L.polyline(route.coordinates.map(position), { color: route.color, weight: active ? 5 : 3, opacity: active ? 0.9 : 0.2 }).addTo(layer);
       L.polyline(route.returnCoordinates.map(position), { color: route.color, weight: active ? 4 : 2, opacity: active ? 0.65 : 0.15, dashArray: '8 5' }).addTo(layer);
+    });
+    ROUTE_TERMINALS.forEach(terminal => {
+      const ids = terminal.routeIds.filter(id => !props.hiddenRouteIds.includes(id));
+      if (!ids.length) return;
+      const active = !props.selectedRouteId || ids.includes(props.selectedRouteId);
+      const pin = document.createElement('span'); pin.textContent = '⚑';
+      pin.style.cssText = 'display:block;background:#102545;color:white;border:2px solid white;border-radius:16px 16px 16px 0;text-align:center;font:bold 22px sans-serif;box-shadow:0 2px 5px #777';
+      const label = document.createElement('span'); label.textContent = terminal.name;
+      L.marker(position(terminal), {icon:L.divIcon({html:pin,className:'',iconSize:[30,32],iconAnchor:[15,30]}),title:terminal.name,opacity:active?1:0.35,zIndexOffset:300})
+        .bindTooltip(label,{permanent:active,direction:'auto',offset:[0,-16]}).addTo(layer);
     });
     const landmark = (point: Coordinate, title: string, color: string, permanent = false) => {
       const label = document.createElement('span'); label.textContent = title;

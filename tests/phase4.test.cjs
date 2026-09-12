@@ -39,8 +39,8 @@ test('destination plans follow the selected pickup direction, excluding same-sto
  assert.deepEqual(planDirectTrips(DEMO_ROUTES,south,{id:'far',name:'Unsupported',latitude:0,longitude:0},vehicles,now),[]);
  assert.deepEqual(planDirectTrips(DEMO_ROUTES,south,mandaue,vehicles,now).map(p=>p.route.code),['13H']);
 });
-test('Country Mall to Consolacion finds inbound 24G without inventing transfers',()=>{
- const stop=PICKUP_STOPS.find(s=>s.id==='country-north');
+test('Pit-os to Consolacion finds inbound 24G without inventing transfers',()=>{
+ const stop=PICKUP_STOPS.find(s=>s.id==='pitos-south');
  const destination=DESTINATIONS.find(d=>d.id==='consolacion-south');
  const plans=planDirectTrips(DEMO_ROUTES,stop,destination,[],100000);
  assert.deepEqual(plans.map(p=>[p.route.code,p.direction]),[['24G','inbound']]);

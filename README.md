@@ -75,7 +75,7 @@ phone viewport for the map. Expanding details temporarily uses more space.
 The simulation and route geometry are unchanged.
 
 Leaflet's embedded map does not support rotation/tilt. Route geometry remains
-approximate reference data. The requested 24G correction to Pit-os is deferred.
+approximate reference data. 24G now reaches Pit-os Terminal via USC-TC; terminal flag pins label both ends of each route.
 
 ## Phase 4 routes, destinations and saved preferences
 
@@ -106,7 +106,7 @@ Phase 4 manual check:
 3. Search Colon from Map with the default USC southbound pickup. Check the 13C
    trip, pickup ETA when a vehicle is approaching, ride time and map button.
 4. Change to USC northbound and confirm that Colon has no direct trip.
-5. Try Country Mall northbound to Consolacion for 24G.
+5. Try Pit-os toward Consolacion for 24G.
 6. Toggle the Nearby radius and Full filter in Settings, check Nearby, and
    relaunch to verify both settings persist. Pause/resume should remain shared.
 
@@ -145,7 +145,7 @@ one tab and resume in the other, then try another stop and the empty state.
 ## Demo GPS
 
 - 13C: Tintay–Colon via Ayala; 13H: Pit-os–Mandaue Centro via A.S. Fortuna;
-  24G: Consolacion–Country Mall via A.S. Fortuna.
+  24G: Consolacion–Pit-os Terminal via A.S. Fortuna and USC-TC.
 - Detailed outbound and inbound shapes use both supplied reference PDFs and
   connected OpenStreetMap road vertices. These remain approximate demo geometry,
   not official current routing. See [geometry sources and limits](src/data/ROUTE_GEOMETRY.md).
