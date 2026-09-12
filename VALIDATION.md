@@ -1,5 +1,14 @@
 # Validation
 
+## Mobile OpenStreetMap · September 12, 2026
+
+- Diagnosed on the user's TECNO KJ8 / Expo Go 57.0.9 over wireless ADB: native Google Maps reported authorization failure for `host.exp.exponent`. Changing app layout or route geometry could not repair Expo Go's embedded credentials.
+- Replaced the mobile map with WebView 13.16.1 (Expo SDK bundled version), locally bundled Leaflet 1.9.4 and HTTPS OSM tiles. Removed Google Maps dependency/configuration. No Google account/key/billing required.
+- Real-device screenshots verified actual Cebu streets, USC-TC, moving jeepney positions, selected 13C highlighting/dimmed other routes, and selected vehicle capacity/arrival details. This is physical Android verification, not a web export substituted for native testing.
+- TypeScript, all 18 existing tests, and Android/Hermes + web exports passed. Web map source, simulation, route geometry and ETA calculation remain unchanged. No live traffic calculation added. 24G's requested Pit-os correction remains deferred.
+- Mobile code includes tile/loading error notices, retry/remount, validated marker messages, external attribution navigation, stable camera during GPS updates, and shared location/pickup/destination inputs. iOS, offline/recovery and denied-location end-to-end behavior remain manual checks. Embedded Leaflet has pan/pinch/zoom but no native tilt/rotation.
+- Leaflet assets/license are checked in with a regeneration script. OSM attribution, app User-Agent and default HTTP caching are retained; there is no tile prefetch or bulk/offline download.
+
 ## Street map repair · September 12, 2026
 
 - User clarified Android, Google logo only, with no routes/pins. This matches symptoms in open Expo issue https://github.com/expo/expo/issues/49323 for SDK 57; this is a likely external cause, not confirmed by device logs. Retry/layout changes cannot repair Expo Go's bundled native Maps configuration.

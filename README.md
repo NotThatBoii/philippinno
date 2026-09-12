@@ -10,7 +10,7 @@ during development and can be reviewed once the name is final.
 
 An Expo / React Native / TypeScript mobile foundation for a Cebu jeepney tracking
 app. Phase 1 includes a branded splash with automatic transition, typed five-tab
-navigation, a native Google Map centered on Cebu, and on-demand foreground
+navigation, an interactive OpenStreetMap centered on Cebu, and on-demand foreground
 location. Phase 2 adds three demo corridors, 13 simulated jeepneys, colored route
 polylines, route visibility and highlighting, and pause/resume controls. Phase 3
 adds pickup selection, direction-aware arrival estimates, capacity indicators,
@@ -24,8 +24,8 @@ Use Node.js 22.13 or newer (Node 22 LTS recommended) and npm.
 ```powershell
 git clone https://github.com/NotThatBoii/philippinno.git
 cd philippinno
-npm ci
-npm start
+npm.cmd ci
+npx.cmd expo start --clear --go
 ```
 
 Open the QR code with an **Expo Go version compatible with SDK 57**, on the same
@@ -46,27 +46,24 @@ npx expo-doctor
 npx expo export --platform all
 ```
 
-Expo Go needs no personal Maps API keys. Map tiles require internet. Android uses
-the native Google street map; the browser uses interactive OpenStreetMap street tiles.
+Mobile and web use Leaflet with OpenStreetMap street tiles. No Google Cloud
+account, Maps API key or billing setup is needed. Mobile embeds the map in an
+Expo Go-compatible WebView; the browser keeps its existing Leaflet map.
+Street tiles require internet. ETA remains a demo calculation that excludes traffic.
 
 ## Android street-map check
 
-If Expo Go shows a black map with only the Google logo, this matches an open
-[Expo SDK 57 Android report](https://github.com/expo/expo/issues/49323).
-Update Expo Go to a compatible release and restart the server with a cleared
-cache. This is not a guaranteed fix: if it persists, capture Android device logs
-to distinguish Google Maps authorization, networking and renderer failures.
-A separate development build with your own correctly restricted Maps key avoids
-depending on Expo Go's Maps configuration; see native-build setup below.
-The web street map is independent of Expo Go and uses OpenStreetMap tiles.
+The earlier Google map failed on the test phone with a confirmed authorization
+failure for Expo Go's own package. The mobile map now uses OpenStreetMap instead.
+If you still see a Google logo, reload the latest code after installing dependencies.
 
-Run `npx expo start --clear --go`, then scan the QR code with Expo Go for SDK 57
+Run `npx.cmd expo start --clear --go`, then scan the QR code with Expo Go for SDK 57
 on Android. Keep the phone and laptop on the same Wi-Fi. Do not press W to test
 the native map: that opens the separate web street map. If LAN connectivity fails, use
 `npx expo start --tunnel --go`.
 
-The map opens around USC Talamban with Google streets and labels beneath the
-colored route overlays. Pan, pinch and rotate; tap All to fit the full fleet,
+The map opens around USC Talamban with OpenStreetMap streets and labels beneath the
+colored route overlays. Pan, pinch or use the zoom buttons; tap All to fit the full fleet,
 or a route chip to emphasize its corridor. The eye switches hide individual routes.
 The crosshair recenters USC-TC; the blue arrow requests your location. Denying
 location leaves the map available. Tap a jeepney for capacity, status, speed,
@@ -77,8 +74,8 @@ The compact search, chips and collapsed sheet leave about 70% of a typical
 phone viewport for the map. Expanding details temporarily uses more space.
 The simulation and route geometry are unchanged.
 
-For your own APK/development build, configure `GOOGLE_MAPS_ANDROID_API_KEY`
-as described below; Expo Go does not need this extra setup.
+Leaflet's embedded map does not support rotation/tilt. Route geometry remains
+approximate reference data. The requested 24G correction to Pit-os is deferred.
 
 ## Phase 4 routes, destinations and saved preferences
 
@@ -169,31 +166,33 @@ one tab and resume in the other, then try another stop and the empty state.
   every route. USC Talamban's road entrance remains a landmark. Tap a native
   marker for its demo ID, route, and status.
 
-## Google Maps in your own native build
+## Map assets and native builds
 
-Copy `.env.example` to `.env`. Set the Android and/or iOS Maps keys, enable the
-matching Maps SDK in Google Cloud, and restrict each key to the correct bundle
-identifier/package and Android signing fingerprint. Android uses
-`PROVIDER_GOOGLE`; iOS uses Apple Maps by default. The `react-native-maps` config plugin reads the environment
-variables when generating native projects. Rebuild after changing keys.
+Leaflet 1.9.4 JavaScript and CSS are bundled in `src/components/map/leaflet-assets.json`.
+Regenerate with `node scripts/bundle-leaflet.cjs` after a deliberate Leaflet update;
+its BSD license is alongside the assets. No runtime JavaScript CDN is needed.
+The WebView identifies the app in its User-Agent, uses normal HTTP caching,
+shows OpenStreetMap attribution, and requests only tiles needed for the view.
+No bulk downloads or offline map prefetch are implemented. Public OSM tiles are
+best-effort and subject to https://operations.osmfoundation.org/policies/tiles/;
+review hosting/provider capacity before a larger production rollout.
 
 For local builds, install the Android SDK (or Xcode on macOS), then run
 `npx expo run:android` or `npx expo run:ios`. An iOS build requires a Mac. EAS Build
-is another option; configure the same variables in its build environment.
+is another option. No map credentials are required for either build type.
 No deployment or cloud project has been created for you.
 
-Native Maps keys are embedded client credentials; protect them with platform/API
-restrictions. Never put server credentials or Firebase service-account keys in
+Never put server credentials or Firebase service-account keys in
 this app. The reserved `EXPO_PUBLIC_FIREBASE_*` variables will be visible to
 clients and need Firestore security rules in Phase 5.
 
-Official setup reference: https://docs.expo.dev/versions/latest/sdk/map-view/
+Official mobile container reference: https://docs.expo.dev/versions/latest/sdk/webview/
 
 ## Project structure
 
 ```text
 App.tsx                         App shell and splash lifecycle
-app.config.ts                   Expo identity, permissions, Maps keys, splash
+app.config.ts                   Expo identity, permissions, splash
 index.ts                        Expo entry point
 src/
   components/                   Brand, button, native map and web street map
