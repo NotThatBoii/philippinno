@@ -2,6 +2,8 @@
 
 **[Download LarGo for Android (.apk)](https://github.com/NotThatBoii/philippinno/releases/download/v0.1.0/LarGo-0.1.0.apk)**
 
+**[Download LarGo source code (.zip)](https://github.com/NotThatBoii/philippinno/archive/refs/heads/main.zip)**
+
 Open the downloaded APK on your Android phone and follow the install prompt. LarGo runs without Expo Go.
 
 This folder contains the editable Expo SDK 58 source for the LarGo jeepney tracking prototype. GPS positions and seat availability are simulated. Street tiles require internet access. Running the app requires no API keys or backend setup.
