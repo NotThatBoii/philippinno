@@ -16,10 +16,10 @@ export function SplashScreen({ onComplete }: { onComplete: () => void }) {
   return <View style={styles.screen}>
     <View style={styles.orbit} />
     <Animated.View style={{ opacity, alignItems: 'center', padding: 24 }}>
-      <Brand light large />
-      <Text style={styles.slogan}>IT Solutions for the Filipino People</Text>
+      <Brand large />
+      <Text style={styles.slogan}>Less Waiting, More Moving.</Text>
     </Animated.View>
-    <Text style={styles.footer}>A BETTER EVERYDAY JOURNEY</Text>
+
   </View>;
 }
 const styles = StyleSheet.create({

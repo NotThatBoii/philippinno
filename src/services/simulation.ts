@@ -4,7 +4,7 @@ import { pointAtDistance, directionalTripPosition, routeLengthKm } from '../util
 
 export const TICK_MS = 2000;
 export const PLAYBACK_SPEED = 4;
-const capacities: Capacity[] = ['Low', 'Moderate', 'Almost Full', 'Full'];
+const capacities: Capacity[] = ['Seats Available', 'Full'];
 const routes = DEMO_ROUTES.map(route => ({ ...route, outboundLength: routeLengthKm(route.coordinates), inboundLength: routeLengthKm(route.returnCoordinates) }));
 
 /** Pure, deterministic snapshots make both the clock and GPS source replaceable. */

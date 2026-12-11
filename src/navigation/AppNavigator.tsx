@@ -18,10 +18,10 @@ const icons: Record<keyof TabParamList, ComponentProps<typeof Ionicons>['name']>
 };
 export function AppNavigator() {
   const insets = useSafeAreaInsets();
-  return <JourneyProvider><NavigationContainer theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: colors.blue, background: colors.background } }}>
+  return <JourneyProvider><NavigationContainer documentTitle={{ formatter: (options, route) => `${options?.title ?? route?.name ?? "Map"} · LarGo` }} theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: colors.blue, background: colors.background } }}>
     <Tab.Navigator screenOptions={({ route }) => ({
-      headerShown: false, tabBarActiveTintColor: colors.blue, tabBarInactiveTintColor: colors.muted,
-      tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.white, paddingTop: 8, height: 66 + insets.bottom, paddingBottom: Math.max(insets.bottom, 8) },
+      headerShown: false, tabBarActiveTintColor: colors.gold, tabBarInactiveTintColor: "#CBD5E1",
+      tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.navy, paddingTop: 8, height: 66 + insets.bottom, paddingBottom: Math.max(insets.bottom, 8) },
       tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
       tabBarIcon: ({ color, size }) => <Ionicons name={icons[route.name]} size={size} color={color} />,
     })}>

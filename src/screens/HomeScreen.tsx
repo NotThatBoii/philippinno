@@ -5,7 +5,7 @@ import type { TabParamList } from '../navigation/types';
 import { DESTINATIONS } from '../data/destinations';
 import { capacityLabel } from '../data/passengerLoad';
 import { searchMatches } from '../services/tripPlanning';
-import { ActivityIndicator, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { TransitMap } from '../components/TransitMap';
@@ -87,6 +87,14 @@ export function HomeScreen() {
     } else { setSettingsError(''); void location.locate(); }
   };
   return <SafeAreaView edges={['top']} style={styles.screen}>
+    <View style={styles.header}>
+      <View style={styles.brandRow}>
+        <View style={styles.brandIdentity}>
+          <Image source={require('../../assets/largo-symbol.png')} resizeMode="contain" style={styles.symbol} />
+          <View><Text numberOfLines={1} style={styles.wordmark}>LARGO</Text><View style={styles.underline} /></View>
+        </View>
+        <Text numberOfLines={1} style={styles.attribution}>by <Text style={{fontWeight:'700'}}>PhilippInno</Text></Text>
+      </View>
     <View style={styles.searchRow}>
       <Ionicons name="search-outline" size={20} color={colors.muted} />
       <TextInput accessibilityLabel="Search routes or destinations" placeholder="Where to? · Route or destination" placeholderTextColor={colors.muted}
@@ -95,6 +103,7 @@ export function HomeScreen() {
       {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} style={styles.iconButton}>
         <Ionicons name="close" size={20} color={colors.navy} />
       </Pressable>}
+    </View>
     </View>
     <View style={styles.map}>
       <TransitMap coordinate={location.coordinate} routes={DEMO_ROUTES} vehicles={tracking.vehicles}
@@ -145,7 +154,14 @@ export function HomeScreen() {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
-  searchRow: { marginHorizontal: 12, marginVertical: 6, paddingLeft: 14, paddingRight: 4, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, gap: 8 },
+  brandIdentity: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  symbol: { width: 38, height: 36 },
+  wordmark: { fontSize: 26, lineHeight: 30, fontWeight: '900', fontStyle: 'italic', paddingRight: 3, color: colors.white },
+  underline: { height: 2, width: 24, backgroundColor: colors.gold, borderRadius: 1 },
+  attribution: { fontSize: 12, color: '#E2E8F0', textAlign: 'right', flexShrink: 1 },
+  header: { backgroundColor: colors.navy, paddingTop: 5, borderBottomColor: colors.gold, borderBottomWidth: 2 },
+  searchRow: { backgroundColor: colors.white, marginHorizontal: 12, marginVertical: 6, paddingLeft: 14, paddingRight: 4, minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchInput: { flex: 1, minHeight: 44, fontSize: 14, color: colors.navy },
   iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   map: { flex: 1, minHeight: 180, overflow: 'hidden' },

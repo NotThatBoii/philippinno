@@ -16,7 +16,7 @@ function command(method: 'configure' | 'update', value: unknown) {
 }
 
 export function TransitMap(props: TransitMapProps) {
-  const webview = useRef<WebView>(null);
+  const webview = useRef<WebView<unknown>>(null);
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [message, setMessage] = useState('Opening Cebu street map…');
@@ -59,7 +59,7 @@ export function TransitMap(props: TransitMapProps) {
   };
 
   return <View style={styles.fill}>
-    <WebView key={attempt} ref={webview} source={source} style={styles.fill}
+    <WebView<unknown> key={attempt} ref={webview} source={source} style={styles.fill}
       originWhitelist={['*']} javaScriptEnabled domStorageEnabled cacheEnabled
       applicationNameForUserAgent="PhilippInno-JeepneyPreview/0.1 (+https://github.com/NotThatBoii/philippinno)"
       allowFileAccess={false} mixedContentMode="never" setSupportMultipleWindows={false}

@@ -1,10 +1,6 @@
-# Jeepney app by PhilippInno · Phase 4
+# LarGo by PhilippInno
 
-PhilippInno is our group name, not the final app name. The launcher currently
-uses **Jeepney Preview** as a neutral placeholder. Candidates are **JeepneyGro**,
-**JeepneyGo**, and **LarGo**; none has been selected. Naming metadata lives in
-`src/constants/brand.json`. The repository slug and native identifiers remain stable
-during development and can be reviewed once the name is final.
+This folder contains the editable Expo SDK 58 source for the LarGo jeepney tracking prototype. GPS positions and seat availability are simulated. Street tiles require internet access. Running the app requires no API keys or backend setup.
 
 **IT Solutions for the Filipino People**
 
@@ -19,19 +15,19 @@ search, local bookmarks and settings/about. Firebase integration remains deferre
 
 ## Run
 
-Use Node.js 22.13 or newer (Node 22 LTS recommended) and npm.
+Use Node.js 22 LTS (22.13.0 or later in the 22.x series). Open PowerShell in the extracted LarGo folder, beside package.json.
 
 ```powershell
-git clone https://github.com/NotThatBoii/philippinno.git
-cd philippinno
 npm.cmd ci
-npx.cmd expo start --clear --go
+npm.cmd run web
 ```
 
-Open the QR code with an **Expo Go version compatible with SDK 57**, on the same
+The web preview opens locally. For mobile, run `npx.cmd expo start --go` and open its QR code with an **Expo Go version compatible with SDK 58**, on the same
 network. On Android, scan inside Expo Go; on iOS, use Camera. If your installed
 Expo Go supports a different SDK, use the matching Expo Go version from
 https://expo.dev/go or a development build.
+
+On macOS or Linux, use `npm` and `npx` without the `.cmd` suffix.
 
 Other commands:
 
@@ -57,7 +53,7 @@ The earlier Google map failed on the test phone with a confirmed authorization
 failure for Expo Go's own package. The mobile map now uses OpenStreetMap instead.
 If you still see a Google logo, reload the latest code after installing dependencies.
 
-Run `npx.cmd expo start --clear --go`, then scan the QR code with Expo Go for SDK 57
+Run `npx.cmd expo start --clear --go`, then scan the QR code with Expo Go for SDK 58
 on Android. Keep the phone and laptop on the same Wi-Fi. Do not press W to test
 the native map: that opens the separate web street map. If LAN connectivity fails, use
 `npx expo start --tunnel --go`.
@@ -116,8 +112,7 @@ Phase 4 manual check:
   Nearby. Eight demo choices cover USC-TC, Country Mall, Ayala, Colon, Mandaue,
   Consolacion and Pit-os. These are approximate roadside references.
 - Tap a jeepney for route, destination, pickup ETA, capacity, operating status,
-  speed, route distance to pickup and GPS timestamp. Four capacity levels use
-  text plus colored bars. Capacity is seeded demo data, not a measured seat count.
+  speed, route distance to pickup and GPS timestamp. Passenger availability is shown as Seats Available or Full. Capacity is seeded demo data, not a measured seat count.
 - Nearby lists approaching vehicles sorted by ETA, within 5 km of your last
   requested location. Without permission/location, it explicitly measures from
   your selected pickup (USC-TC by default). Show all approaching vehicles removes
@@ -180,7 +175,7 @@ review hosting/provider capacity before a larger production rollout.
 For local builds, install the Android SDK (or Xcode on macOS), then run
 `npx expo run:android` or `npx expo run:ios`. An iOS build requires a Mac. EAS Build
 is another option. No map credentials are required for either build type.
-No deployment or cloud project has been created for you.
+The repository is linked to the PhilippInno Expo cloud project. To build an APK under a different Expo account, update the owner and EAS project ID in app.config.ts and use the included Android preview profile.
 
 Never put server credentials or Firebase service-account keys in
 this app. The reserved `EXPO_PUBLIC_FIREBASE_*` variables will be visible to
@@ -226,7 +221,7 @@ permission using the browser's site settings.
 ## Manual device check
 
 1. Cold launch: branded splash appears, then Map opens automatically.
-2. Pan/zoom the map; check tiles and Google attribution.
+2. Pan/zoom the map; check tiles and OpenStreetMap attribution.
 3. Tap each tab; verify the preview explanation and return-to-map action.
 4. Request location and allow: verify marker and map centering.
 5. Deny permission: verify Cebu remains usable; try permanent denial/settings.

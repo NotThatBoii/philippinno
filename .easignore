@@ -1,0 +1,14 @@
+node_modules/
+.test-build/
+.expo/
+dist/
+dist-native/
+android/
+ios/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+npm-debug.log*
+.git/
+promotional-assets/
